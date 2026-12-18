@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CAXPTAN PLAYER v2.5 | EQUALIZER SUB-BASS</title>
+<title>CAXPTAN PLAYER v3.1.4 | EQUALIZER SUB-BASS</title>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 <style>
   :root{
@@ -688,15 +688,517 @@
     :root:not([data-theme]) .float::after{display:none!important}
   }
 
+
+  .version-line{color:var(--muted)}
+  .version-history-btn{display:inline-flex;align-items:center;padding:0;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 42%,transparent);text-underline-offset:3px}
+  .version-history-btn:hover{color:var(--text)}
+  .release-backdrop{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(5,10,18,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .release-backdrop[hidden]{display:none}
+  .release-dialog{width:min(560px,100%);max-height:min(78vh,760px);overflow:auto;padding:24px;border:1px solid var(--line);border-radius:22px;color:var(--text);background:var(--surface);box-shadow:0 28px 90px rgba(0,0,0,.32)}
+  .release-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+  .release-head h2{margin:0;font-size:20px}.release-head p{margin:4px 0 0;color:var(--muted);font-size:12px}
+  .release-close{display:grid;place-items:center;flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text);font-size:20px}
+  .release-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+  .release-item{position:relative;padding:0 0 20px 22px;border-left:2px solid var(--line);margin-left:7px}
+  .release-item:last-child{padding-bottom:0;border-left-color:transparent}
+  .release-item::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+  .release-item.current::before{background:var(--success)}
+  .release-version{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800}
+  .release-date{color:var(--muted);font-size:11px;font-weight:500}
+  .release-tag{padding:2px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800}
+  .release-item ul{margin:7px 0 0;padding-left:17px;color:var(--muted);font-size:12px;line-height:1.65}
+  @media(max-width:520px){.release-dialog{padding:18px;border-radius:18px}.release-head h2{font-size:18px}}
+
+
+  /* Beta 2.7.0: import progress and responsive sizing */
+  .import-progress{display:none;gap:7px;margin:10px 0 14px;padding:12px 13px;border:1px solid var(--accent-line);border-radius:12px;background:var(--accent-soft)}
+  .import-progress.active{display:grid}
+  .import-progress-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--text)}
+  .import-progress-track{height:7px;overflow:hidden;border-radius:99px;background:var(--track)}
+  .import-progress-fill{height:100%;width:0;border-radius:inherit;background:var(--accent);transition:width .16s ease}
+  .import-progress-note{font-size:11px;color:var(--muted)}
+  @media(max-width:600px){
+    .app{width:100%;max-width:100%;padding-left:clamp(12px,3.8vw,20px);padding-right:clamp(12px,3.8vw,20px)}
+    .card{min-width:0;padding:clamp(15px,4vw,22px)}
+    .card-title h2,.field-head,.eq-head h2{font-size:clamp(15px,4.2vw,19px)}
+    .track-text strong{font-size:clamp(13px,3.8vw,16px)}
+    .track-text small,.hint,.field-description{font-size:clamp(11px,3.1vw,13px);line-height:1.5}
+    .field,.field-head,.chips,.tabs,.playlist-panel,.meter-main{min-width:0;max-width:100%}
+    .tabs{overflow-x:auto;overscroll-behavior-x:contain}
+    .tab{flex:0 0 auto}
+    .float{max-width:calc(100vw - 20px);min-width:0}
+    .float .track-text{min-width:0}
+    .float .track-text strong,.float .track-text small{max-width:100%}
+  }
+  @media(max-height:560px) and (orientation:landscape){
+    .app{padding-top:12px;padding-bottom:120px;gap:12px}
+    .card{padding:14px}
+    .float{bottom:max(6px,env(safe-area-inset-bottom));padding:8px 14px}
+    .big-player{padding:8px}
+  }
+  @supports(height:100dvh){
+    .settings-panel{max-height:calc(100dvh - 90px)}
+    .big-player{min-height:100dvh}
+  }
+
+
+  /* Beta 2.8.0: collapsible import status, editable queue, robust expanded-player layout */
+  .import-progress{transition:opacity .22s ease,transform .22s ease,margin .22s ease,padding .22s ease}
+  .import-progress.completed{opacity:0;transform:translateY(-5px);margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;overflow:hidden;pointer-events:none}
+  .big-queue li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;min-width:0}
+  .big-queue .queue-track{display:flex;align-items:center;gap:10px;min-width:0;width:100%;padding:8px 10px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;text-align:left}
+  .big-queue .queue-track:hover{background:rgba(255,255,255,.18)}
+  .big-queue .queue-actions{display:flex;align-items:center;gap:3px}
+  .big-queue .queue-actions button{width:30px;height:30px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff}
+  .big-queue .queue-actions button:disabled{opacity:.28}
+  .big-queue .queue-actions button:hover:not(:disabled){background:rgba(255,255,255,.25)}
+  .big-queue .queue-actions svg{width:15px;height:15px}
+  .big-queue .queue-track .big-queue-cover{flex:none}
+  .big-queue .queue-track .bq-text{min-width:0;flex:1}
+  .big-queue .queue-track strong,.big-queue .queue-track small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .big-queue .queue-track strong{font-size:13px}
+  .big-queue .queue-track small{font-size:11px;color:rgba(255,255,255,.65)}
+  .big-queue .queue-play-next{font-size:10px;white-space:nowrap}
+  .big-side{min-width:0}
+  .big-inner{box-sizing:border-box;min-width:0}
+  .big-main,.big-side,.big-cover,.big-video,.big-meta-row,.big-progress,.big-controls{min-width:0;max-width:100%}
+  @media(max-width:1000px){
+    .big-player{display:block;overflow-y:auto;overscroll-behavior:contain;padding:70px 18px max(24px,env(safe-area-inset-bottom))}
+    .big-inner{width:min(680px,100%);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr)!important;gap:24px;align-items:start;overflow:visible;max-height:none}
+    .big-main{width:100%;max-width:100%;justify-items:stretch;gap:14px}
+    .big-cover,.big-cover-ph,.big-video{width:100%;height:auto;max-height:none;aspect-ratio:16/9;object-fit:contain}
+    .big-side{width:100%;max-height:none;min-width:0;overflow:visible}
+    .big-queue{width:100%;max-height:min(42vh,360px);overflow:auto}
+    .big-close{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:5}
+  }
+  @media(max-width:600px){
+    .big-player{padding-left:12px;padding-right:12px}
+    .big-inner{gap:18px}
+    .big-meta strong{font-size:clamp(14px,4vw,18px);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .big-meta small{font-size:12px}
+    .big-controls{gap:4px}
+    .big-controls .icon-btn{min-width:36px}
+    .big-controls .play-btn{flex:none;width:54px;height:54px}
+    .big-queue{max-height:38vh}
+  }
+  @media(max-height:560px) and (orientation:landscape){
+    .big-player{display:block;overflow-y:auto;padding:58px 14px 18px}
+    .big-inner{width:min(760px,100%);grid-template-columns:minmax(0,1fr)!important;gap:16px;max-height:none;overflow:visible}
+    .big-cover,.big-cover-ph,.big-video{width:min(100%,520px);max-height:none;aspect-ratio:16/9;justify-self:center}
+    .big-side{max-height:none}
+    .big-queue{max-height:45vh}
+    .big-close{position:fixed;top:8px;right:10px}
+  }
+
+
+  /* Beta 2.9.0 — direct manipulation queue + motion */
+  .big-queue{list-style:none;overscroll-behavior:contain}
+  .big-queue li{
+    position:relative;display:flex;align-items:center;gap:8px;min-width:0;
+    padding:3px;border:1px solid transparent;border-radius:15px;
+    transition:transform .22s cubic-bezier(.2,.8,.2,1),background .22s ease,
+      border-color .22s ease,box-shadow .22s ease,opacity .18s ease;
+    animation:queueEnter .32s both cubic-bezier(.2,.8,.2,1);
+    touch-action:pan-y;
+  }
+  .big-queue li:nth-child(2){animation-delay:20ms}
+  .big-queue li:nth-child(3){animation-delay:40ms}
+  .big-queue li:nth-child(4){animation-delay:60ms}
+  .big-queue li:nth-child(5){animation-delay:80ms}
+  .big-queue li:nth-child(n+6){animation-delay:100ms}
+  @keyframes queueEnter{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+  .big-queue li.dragging{
+    z-index:4;opacity:.94;transform:scale(1.025) rotate(-.4deg);
+    background:color-mix(in srgb,var(--accent) 18%,rgba(255,255,255,.12));
+    border-color:color-mix(in srgb,var(--accent) 55%,transparent);
+    box-shadow:0 16px 34px rgba(0,0,0,.28);transition:none;
+  }
+  .big-queue li.drag-over{
+    border-color:color-mix(in srgb,var(--accent) 70%,transparent);
+    background:color-mix(in srgb,var(--accent) 13%,transparent);
+    transform:scale(1.012);
+  }
+  .big-queue li.drag-placeholder{opacity:.28}
+  .big-queue .queue-track{
+    flex:1;display:flex;align-items:center;gap:11px;min-width:0;width:100%;
+    padding:10px 12px;border:0;border-radius:12px;background:rgba(255,255,255,.105);
+    color:#fff;text-align:left;cursor:grab;user-select:none;-webkit-user-select:none;
+    touch-action:pan-y;transition:background .2s ease,transform .2s ease;
+  }
+  .big-queue .queue-track:active{cursor:grabbing}
+  .big-queue .queue-track:hover{background:rgba(255,255,255,.17)}
+  .big-queue .queue-track .big-queue-cover{flex:none;width:42px;height:42px;border-radius:10px;overflow:hidden}
+  .big-queue .queue-track .bq-text{min-width:0;flex:1}
+  .big-queue .queue-track strong,.big-queue .queue-track small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .big-queue .queue-track strong{font-size:13px}
+  .big-queue .queue-track small{font-size:11px;color:rgba(255,255,255,.65)}
+  .big-queue .queue-remove{
+    flex:none;width:32px;height:32px;display:grid;place-items:center;
+    border:0;border-radius:50%;background:transparent;color:rgba(255,255,255,.55);
+    opacity:.65;transition:opacity .18s ease,background .18s ease,color .18s ease,transform .18s ease;
+  }
+  .big-queue .queue-remove:hover{opacity:1;background:rgba(255,90,90,.18);color:#ff8d8d;transform:scale(1.08)}
+  .big-queue .queue-remove svg{width:16px;height:16px}
+  .big-queue .queue-grip{flex:none;width:15px;height:20px;display:grid;place-items:center;color:rgba(255,255,255,.45);opacity:.7}
+  .big-queue .queue-grip svg{width:15px;height:15px}
+  .big-queue .queue-grip{touch-action:none;cursor:grab;padding:8px;margin:-8px}
+  .big-queue.drag-active .queue-track{cursor:grabbing}
+  .big-queue li.queue-drop-flash{animation:queueDrop .48s ease}
+  @keyframes queueDrop{0%{background:rgba(100,190,255,.28)}100%{background:transparent}}
+  .big-side-head,.big-queue{min-width:0}
+  .big-side{min-width:0}
+  @media(hover:hover) and (pointer:fine){.big-queue .queue-remove{opacity:0}.big-queue li:hover .queue-remove,.big-queue .queue-remove:focus-visible{opacity:1}}
+  @media(prefers-reduced-motion:reduce){
+    .big-queue li,.big-queue .queue-track,.big-queue .queue-remove{animation:none!important;transition:none!important}
+  }
+
+
+  /* v3.0.0 — Apple Music-like sliders, Dark Liquid Glass, profiles */
+  input[type=range]::-webkit-slider-runnable-track{transition:background .24s ease}
+  input[type=range]::-webkit-slider-thumb{
+    transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease,background .18s ease;
+  }
+  input[type=range]:active::-webkit-slider-thumb{
+    transform:scale(1.22);box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 18%,transparent),0 2px 8px rgba(0,0,0,.22);
+  }
+  input[type=range]::-moz-range-thumb{transition:transform .18s ease,box-shadow .18s ease}
+  input[type=range]:active::-moz-range-thumb{transform:scale(1.22);box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 18%,transparent)}
+  .profile-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .profile-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+  .profile-action:hover{transform:translateY(-1px);border-color:var(--accent);background:var(--accent-soft)}
+  .profile-action.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .profile-action.block{width:100%;margin-top:14px}
+  .profile-action svg{width:15px;height:15px}
+  .custom-profile-chips{margin-top:8px}
+  .custom-profile-chips:empty{display:none}
+  .profile-modal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(4,9,17,.66);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .profile-modal[hidden]{display:none}
+  .profile-dialog{width:min(620px,100%);max-height:min(88dvh,850px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 30px 90px rgba(0,0,0,.42)}
+  .profile-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+  .profile-dialog-head h2{margin:0;font-size:20px}.profile-dialog-head p{margin:4px 0 14px;color:var(--muted);font-size:12px}
+  .profile-close{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--surface-2);color:var(--text);font-size:22px}
+  .profile-tabs{display:flex;gap:6px;padding:4px;border-radius:999px;background:var(--surface-2);margin-bottom:16px}
+  .profile-tab{flex:1;border:0;border-radius:999px;padding:9px;background:transparent;color:var(--muted);font-weight:700;font-size:12px}
+  .profile-tab.active{background:var(--accent);color:#fff}
+  .profile-pane[hidden]{display:none}
+  .profile-label{display:block;margin:12px 0 6px;font-size:12px;font-weight:700}
+  .profile-input,.profile-code{box-sizing:border-box;width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--text);font:inherit;font-size:13px}
+  .profile-choice{display:grid;gap:9px;margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:14px;font-size:12px}
+  .profile-choice label{display:flex;align-items:center;gap:9px}
+  .profile-choice input{accent-color:var(--accent)}
+  .profile-summary-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 7px;font-size:12px}
+  .profile-summary-head span{color:var(--muted)}
+  .profile-parameter-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:210px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2)}
+  .profile-param{display:flex;justify-content:space-between;gap:8px;min-width:0;padding:6px 7px;border-radius:8px;font-size:11px}
+  .profile-param span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .profile-param strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .profile-code{resize:vertical;font-family:"Sukhumvit Set","Sukhumvit",system-ui,sans-serif;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+  .profile-message{min-height:18px;color:var(--success);font-size:12px}
+  :root[data-theme="dark"] .settings-panel{
+    background:linear-gradient(145deg,rgba(35,48,66,.78),rgba(7,16,29,.82))!important;
+    border-color:rgba(210,230,255,.34)!important;
+    box-shadow:0 22px 65px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.22)!important;
+    -webkit-backdrop-filter:blur(34px) saturate(175%)!important;backdrop-filter:blur(34px) saturate(175%)!important;
+  }
+  :root[data-theme="dark"] .glass-preview{
+    background:linear-gradient(135deg,rgba(94,133,178,.25),rgba(15,29,48,.34))!important;
+    border-color:rgba(190,220,255,.42)!important;
+    box-shadow:inset 0 1px rgba(255,255,255,.24),0 8px 24px rgba(0,0,0,.2)!important;
+    color:#f3f7ff;
+  }
+  :root[data-theme="dark"] .glass-preview-copy small{color:#b7c7dc}
+  :root[data-theme="dark"] .settings-panel .glass-description{color:#b7c7dc}
+  :root[data-theme="dark"] .settings-panel .glass-range-labels{color:#9fb2ca}
+  @media(max-width:520px){.profile-dialog{padding:16px;border-radius:19px}.profile-parameter-list{grid-template-columns:1fr}}
+
+
+  /* Apple Music-inspired queue: artwork + typography + hairline separators, no tiles */
+  .big-queue{display:block!important;max-height:min(52vh,520px)!important;overflow:auto!important;padding:0 2px!important}
+  .big-queue li{
+    display:flex!important;gap:10px!important;padding:7px 2px!important;margin:0!important;
+    border:0!important;border-radius:0!important;border-bottom:1px solid rgba(255,255,255,.13)!important;
+    background:transparent!important;box-shadow:none!important;transform:none;
+  }
+  .big-queue li:last-child{border-bottom:0!important}
+  .big-queue .queue-track{
+    background:transparent!important;border-radius:0!important;padding:5px 2px!important;
+    gap:11px!important;cursor:grab!important;
+  }
+  .big-queue .queue-track:hover{background:rgba(255,255,255,.055)!important}
+  .big-queue .queue-track .big-queue-cover{width:38px!important;height:38px!important;border-radius:6px!important}
+  .big-queue .queue-grip{display:none!important}
+  .big-queue .queue-remove{width:28px!important;height:28px!important;opacity:.5}
+  .big-queue li.dragging{
+    background:rgba(120,180,255,.12)!important;border-bottom-color:var(--accent)!important;
+    box-shadow:inset 3px 0 var(--accent)!important;transform:scale(1.01)!important;
+  }
+  .big-queue li.drag-over{background:rgba(120,180,255,.10)!important;border-bottom-color:var(--accent)!important}
+  .big-queue li.queue-drop-flash{animation:queueLineFlash .55s ease}
+  @keyframes queueLineFlash{0%{background:rgba(110,180,255,.25)}100%{background:transparent}}
+  /* Drag anywhere on a queue row on touch devices; no drag handle needed. */
+  .big-queue li{touch-action:pan-y}
+  .big-queue .queue-track{touch-action:pan-y}
+  /* Restore a smooth Apple Music-like slider track/thumb response. */
+  input[type=range]::-webkit-slider-runnable-track{
+    height:3px;border-radius:99px;
+    background:linear-gradient(to right,var(--accent) var(--fill,0%),var(--track) var(--fill,0%));
+    transition:background .2s ease;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    width:14px;height:14px;margin-top:-5.5px;border:0;
+    background:var(--thumb);box-shadow:0 1px 5px rgba(0,0,0,.22),0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent);
+    transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease;
+  }
+  input[type=range]:active::-webkit-slider-thumb{
+    transform:scale(1.24);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 18%,transparent),0 1px 5px rgba(0,0,0,.2);
+  }
+
+
+  /* v3.0.1 refinements */
+  .profile-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+  .profile-footer #reset-btn{margin-right:auto}
+  .saved-profile-chip{display:inline-flex;align-items:center;gap:2px;margin:3px 5px 3px 0;padding:2px 3px 2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2)}
+  .saved-profile-use{border:0!important;background:transparent!important;padding:6px 5px!important}
+  .saved-profile-delete{display:grid;place-items:center;width:23px;height:23px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer}
+  .saved-profile-delete:hover{background:rgba(230,70,70,.16);color:#ff6868}
+  .custom-profile-chips{display:flex;flex-wrap:wrap;gap:3px}
+  /* The slider controls the actual floating player material, not only the preview. */
+  .float{
+    background:
+      linear-gradient(120deg,rgba(255,255,255,calc(var(--glass-sheen,.42) * .12)),transparent 42%,rgba(140,190,255,calc(var(--glass-sheen,.42) * .08))),
+      linear-gradient(145deg,rgba(72,105,145,var(--glass-fill,.24)),rgba(9,18,31,calc(var(--glass-fill,.24) * .72)))!important;
+    -webkit-backdrop-filter:blur(var(--glass-blur,14px)) saturate(185%)!important;
+    backdrop-filter:blur(var(--glass-blur,14px)) saturate(185%)!important;
+    border-color:rgba(190,220,255,calc(.12 + var(--glass-sheen,.42) * .32))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--glass-sheen,.42) * .22)),0 16px 42px rgba(0,0,0,.24)!important;
+    transition:background .22s ease,backdrop-filter .22s ease,border-color .22s ease,box-shadow .22s ease!important;
+  }
+  :root[data-theme="dark"] .float{
+    background:
+      linear-gradient(120deg,rgba(160,200,245,calc(var(--glass-sheen,.42) * .12)),transparent 44%),
+      linear-gradient(145deg,rgba(70,100,140,var(--glass-fill,.24)),rgba(5,12,22,calc(var(--glass-fill,.24) * .88)))!important;
+  }
+  .glass-preview{
+    background:linear-gradient(145deg,rgba(75,105,145,var(--preview-fill,.24)),rgba(9,18,31,calc(var(--preview-fill,.24) * .82)))!important;
+    box-shadow:0 5px 18px rgba(0,0,0,.12)!important;
+    border-color:rgba(190,220,255,.28)!important;
+  }
+  .glass-preview::before,.glass-preview::after{display:none!important}
+  :root[data-theme="dark"] .glass-preview{
+    background:linear-gradient(145deg,rgba(70,100,140,var(--preview-fill,.24)),rgba(5,12,22,calc(var(--preview-fill,.24) * .9)))!important;
+    box-shadow:0 5px 18px rgba(0,0,0,.18)!important;
+  }
+
+
+  /* v3.0.2 — Liquid Glass profile modal */
+  .profile-modal{
+    background:rgba(3,8,16,.34)!important;
+    -webkit-backdrop-filter:blur(26px) saturate(165%)!important;
+    backdrop-filter:blur(26px) saturate(165%)!important;
+    padding:20px;
+  }
+  .profile-dialog{
+    position:relative;isolation:isolate;overflow:auto;
+    background:linear-gradient(145deg,rgba(47,72,103,.68),rgba(9,19,33,.76))!important;
+    border:1px solid rgba(190,220,255,.26)!important;
+    -webkit-backdrop-filter:blur(34px) saturate(180%)!important;
+    backdrop-filter:blur(34px) saturate(180%)!important;
+    box-shadow:0 24px 80px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.10)!important;
+    border-radius:26px;
+    transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;
+  }
+  .profile-dialog::before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+    background:radial-gradient(100% 70% at 0% 0%,rgba(105,165,225,.12),transparent 58%);
+  }
+  :root[data-theme="light"] .profile-dialog{
+    background:linear-gradient(145deg,rgba(242,248,255,.78),rgba(218,231,246,.72))!important;
+    border-color:rgba(255,255,255,.62)!important;
+    box-shadow:0 24px 80px rgba(20,35,60,.18),inset 0 1px 0 rgba(255,255,255,.36)!important;
+  }
+  :root[data-theme="light"] .profile-modal{background:rgba(35,50,70,.16)!important}
+  .profile-tabs{background:rgba(7,18,32,.22)!important;border:1px solid rgba(190,220,255,.12)}
+  .profile-tab.active{background:rgba(100,170,235,.72)!important;box-shadow:0 3px 12px rgba(0,0,0,.12)}
+  .profile-input,.profile-code{
+    background:rgba(5,14,26,.20)!important;
+    border-color:rgba(190,220,255,.20)!important;
+    backdrop-filter:blur(12px);
+  }
+  .profile-choice{background:rgba(5,14,26,.16);border-color:rgba(190,220,255,.18)}
+  :root[data-theme="light"] .profile-input,:root[data-theme="light"] .profile-code,
+  :root[data-theme="light"] .profile-choice{background:rgba(255,255,255,.30)!important;border-color:rgba(80,110,145,.18)!important}
+  .profile-dialog .profile-action.primary{box-shadow:0 5px 18px rgba(60,140,220,.18)}
+  .profile-dialog .profile-close{background:rgba(7,18,32,.22);border-color:rgba(190,220,255,.2)}
+  @media(prefers-color-scheme:dark){
+    :root:not([data-theme]) .profile-dialog{background:linear-gradient(145deg,rgba(47,72,103,.68),rgba(9,19,33,.76))!important}
+  }
+
+
+  /* Keep Import Profile and saved profile chips on one aligned row. */
+  .profile-toolbar{display:inline-flex!important;vertical-align:middle!important;margin:8px 10px 8px 0!important}
+  .custom-profile-chips{display:inline-flex!important;vertical-align:middle!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;margin:8px 0!important;max-width:100%}
+  .saved-profile-chip{margin:0!important}
+  .profile-toolbar .profile-action{white-space:nowrap}
+  @media(max-width:520px){
+    .profile-toolbar{margin-right:6px!important}
+    .custom-profile-chips{gap:4px!important}
+  }
+  .music-cache-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+  .music-cache-copy{min-width:0}
+  .music-cache-copy strong{display:block;font-size:12px}
+  .music-cache-copy small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.45}
+  .music-cache-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .music-cache-toggle{appearance:none;width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background .2s}
+  .music-cache-toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .2s}
+  .music-cache-toggle:checked{background:var(--accent)}
+  .music-cache-toggle:checked::after{transform:translateX(16px)}
+  .music-folder-btn{border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:var(--surface-2);color:var(--text);font-size:11px;white-space:nowrap}
+  .music-cache-status{font-size:10px;color:var(--muted);margin:0 0 8px}
+
+  /* v3.1.7 — minimal native-feeling playback controls */
+  .transport,.float-buttons,.big-controls{gap:clamp(18px,2.2vw,30px)}
+  .transport .icon-btn,.float-buttons .icon-btn,.big-controls .icon-btn,
+  .transport .play-btn,.float-buttons .play-btn,.big-controls .play-btn{
+    display:grid;place-items:center;flex:none;
+    width:42px;height:42px;min-width:42px;min-height:42px;
+    padding:0;border:0;border-radius:0!important;
+    background:transparent!important;box-shadow:none!important;
+    color:var(--text);opacity:.9;
+    transition:color .16s ease,opacity .16s ease,transform .16s ease;
+  }
+  .transport .icon-btn:hover:not(:disabled),.float-buttons .icon-btn:hover:not(:disabled),
+  .big-controls .icon-btn:hover:not(:disabled),.transport .play-btn:hover:not(:disabled),
+  .float-buttons .play-btn:hover:not(:disabled),.big-controls .play-btn:hover:not(:disabled){
+    background:transparent!important;color:var(--accent)!important;opacity:1;transform:scale(1.1)
+  }
+  .transport .icon-btn:active:not(:disabled),.float-buttons .icon-btn:active:not(:disabled),
+  .big-controls .icon-btn:active:not(:disabled),.transport .play-btn:active:not(:disabled),
+  .float-buttons .play-btn:active:not(:disabled),.big-controls .play-btn:active:not(:disabled){transform:scale(.92)}
+  .transport .icon-btn svg,.float-buttons .icon-btn svg,.big-controls .icon-btn svg{width:25px;height:25px;stroke-width:1.9}
+  .transport .play-btn svg,.float-buttons .play-btn svg,.big-controls .play-btn svg{width:29px;height:29px;stroke-width:1.9}
+  .transport .play-btn svg [d^="M5 3"],.float-buttons .play-btn svg [d^="M5 3"],.big-controls .play-btn svg [d^="M5 3"]{fill:currentColor;stroke:currentColor}
+  .float-buttons .icon-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+  .float-buttons .play-btn{width:42px;height:42px;min-width:42px;min-height:42px}
+  .big-controls .icon-btn{width:44px;height:44px;min-width:44px;min-height:44px;color:#fff}
+  .big-controls .play-btn{width:54px;height:54px;min-width:54px;min-height:54px;color:#fff}
+  .big-player .icon-btn:hover:not(:disabled),.big-player .play-btn:hover:not(:disabled){background:transparent!important;color:#9cc8ff!important}
+  .big-player .icon-btn[aria-pressed=true],.big-player .play-btn[aria-pressed=true]{color:#9cc8ff}
+  .icon-btn:focus-visible,.play-btn:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px!important}
+  @media(prefers-reduced-motion:reduce){.transport .icon-btn,.float-buttons .icon-btn,.big-controls .icon-btn,.transport .play-btn,.float-buttons .play-btn,.big-controls .play-btn{transition:none}}
+  /* v3.1.7: volume control matches the EQ pill slider */
+  .volume{gap:14px}
+  .volume .volume-pill{height:34px;min-width:0}
+  .volume .volume-pill input[type="range"]{
+    position:absolute;inset:0;width:100%;height:34px;margin:0;
+    background:transparent;z-index:1;cursor:pointer
+  }
+  .volume .volume-pill input[type="range"]::-webkit-slider-runnable-track{
+    height:34px;border-radius:999px;
+    background:linear-gradient(to right,var(--accent) var(--fill,100%),var(--line) var(--fill,100%));
+    transition:background .18s ease
+  }
+  .volume .volume-pill input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:34px;height:34px;margin:0;border:0;border-radius:999px;
+    background:transparent;box-shadow:none
+  }
+  .volume .volume-pill input[type="range"]::-moz-range-track{
+    height:34px;border-radius:999px;background:var(--line)
+  }
+  .volume .volume-pill input[type="range"]::-moz-range-progress{
+    height:34px;border-radius:999px;background:var(--accent)
+  }
+  .volume .volume-pill input[type="range"]::-moz-range-thumb{
+    width:34px;height:34px;border:0;border-radius:999px;background:transparent
+  }
+  .volume .pill-step{z-index:2;width:34px;height:34px;font-size:16px}
+  .volume output{min-width:48px}
+  @media(max-width:560px){.volume{gap:9px}.volume output{min-width:42px;font-size:12px}}
+
+  .remember-preset-row{display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--muted);font-size:12px;line-height:1.5;padding:4px 0 12px}
+  #remember-preset{appearance:none;flex:none;width:40px;height:23px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background .2s}
+  #remember-preset:checked{background:var(--accent)}
+  #remember-preset::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .2s}
+  #remember-preset:checked::after{transform:translateX(17px)}
+  .big-player::before{background-image:var(--big-bg-old,none);opacity:0;z-index:-1;transition:opacity 2s ease}
+  .big-player::after{content:"";position:absolute;inset:-40px;z-index:-1;background-image:var(--big-bg,none);background-size:cover;background-position:center;filter:blur(60px) saturate(150%);opacity:.9;transition:opacity 2s ease}
+  .big-player.bg-crossfade::before{opacity:.9}
+  .big-player.bg-crossfade::after{opacity:0;animation:bigBgFadeIn 2s ease forwards}
+  @keyframes bigBgFadeIn{from{opacity:0}to{opacity:.9}}
+  .cover,.float-cover,.big-cover{transition:opacity 1.4s ease,transform 1.4s cubic-bezier(.2,.7,.2,1),filter 1.4s ease}
+  .cover.track-switching,.float-cover.track-switching,.big-cover.track-switching{opacity:0;transform:scale(.985);filter:blur(8px)}
+  @media(prefers-reduced-motion:reduce){.cover,.float-cover,.big-cover{transition:none!important}}
+
+  .audio-quality-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 0 2px 30px;font-size:11px;color:var(--muted)}
+  .audio-quality-row strong{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.02em;text-align:right}
+  .audio-quality-row strong.lossless{color:#54c99a}
+  .audio-quality-row strong.hires{color:#77baff}
+
+  .big-shuffle-btn{display:flex!important;align-items:center;justify-content:center;gap:7px;min-width:64px;padding:8px 10px!important;border-radius:14px!important}
+  .big-shuffle-btn span{font-size:12px;font-weight:700;white-space:nowrap}
+  .big-shuffle-btn[aria-pressed="true"]{background:rgba(120,185,255,.22)!important;color:#8fc4ff!important}
+  .big-volume{width:min(380px,100%);display:flex;align-items:center;gap:10px;margin-top:2px;color:#fff}
+  .big-volume>svg{width:19px;height:19px;flex:none;opacity:.85}
+  .big-volume button{width:30px;height:30px;flex:none;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font-size:19px;font-weight:700;cursor:pointer}
+  .big-volume input{flex:1;min-width:60px;accent-color:#78b9ff;cursor:pointer}
+  .big-volume output{min-width:42px;text-align:right;color:#8fc4ff;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  .big-volume{width:100%;gap:14px;margin-top:4px}
+  .big-volume .volume-pill{height:34px;min-width:0;flex:1}
+  .big-volume .volume-pill input[type="range"]{position:absolute;inset:0;width:100%;height:34px;margin:0;background:transparent;z-index:1;cursor:pointer}
+  .big-volume .volume-pill input[type="range"]::-webkit-slider-runnable-track{height:34px;border-radius:999px;background:linear-gradient(to right,var(--accent) var(--fill,100%),var(--line) var(--fill,100%));transition:background .18s ease}
+  .big-volume .volume-pill input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin:0;border:0;border-radius:999px;background:transparent;box-shadow:none}
+  .big-volume .volume-pill input[type="range"]::-moz-range-track{height:34px;border-radius:999px;background:var(--line)}
+  .big-volume .volume-pill input[type="range"]::-moz-range-progress{height:34px;border-radius:999px;background:var(--accent)}
+  .big-volume .volume-pill input[type="range"]::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:999px;background:transparent}
+  .big-volume .pill-step{z-index:2;width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;color:var(--text);font-weight:800;cursor:pointer}
+  .big-volume output{min-width:44px;text-align:right;font-size:13px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+  .big-volume>svg{width:18px;height:18px;color:var(--muted);flex:none}
+
+  .eq-collapsible-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .eq-collapse-toggle{width:38px;height:38px;display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--muted);cursor:pointer;transition:background .2s ease,color .2s ease,transform .25s ease}
+  .eq-collapse-toggle:hover{background:var(--control-hover);color:var(--text)}
+  .eq-collapse-toggle svg{width:19px;height:19px}
+  .eq-content{display:block;min-height:0;overflow:visible;opacity:1;transition:opacity .2s ease}
+  .eq-content.is-collapsed{display:none!important}
+  .eq-content>*{min-height:0}
+  .eq-collapse-toggle[aria-expanded="false"] svg{transform:rotate(180deg)}
+  .eq-collapse-toggle svg{transition:transform .25s ease}
+
+  /* v3.1.11 typography normalization */
+  .music-cache-setting strong{font-size:14px!important;line-height:1.45;font-weight:700}
+  .music-cache-setting small{font-size:13px!important;line-height:1.55}
+  .music-cache-status{font-size:12px!important;line-height:1.5}
+  .eq-head h2{font-size:clamp(18px,1.5vw,22px);line-height:1.35}
 </style>
 </head>
 <body>
+
+<div id="version-history-dialog" class="release-backdrop" hidden>
+  <section class="release-dialog" role="dialog" aria-modal="true" aria-labelledby="release-title">
+    <div class="release-head">
+      <div><h2 id="release-title">Version history</h2><p>CAXPTAN PLAYER · Release notes</p></div>
+      <button id="version-history-close" class="release-close" type="button" aria-label="Close">×</button>
+    </div>
+    <ol class="release-list">
+<li class="release-item current"><div class="release-version">Beta 3.1.11 <span class="release-tag">CURRENT</span><span class="release-date">18 Dec 2026</span></div><ul><li>Fixed collapsed EQ height, normalized settings typography, and added playback resume; restored the compact shuffle icon in the expanded player; the floating player retains its shuffle control.</li><li>Matched expanded-player volume styling to the main EQ pill slider.</li><li>Removed the fixed EQ version label and added a collapsible EQ section.</li></ul></li>
+<li class="release-item current"><div class="release-version">Beta 3.1.11 <span class="release-tag">CURRENT</span><span class="release-date">18 Dec 2026</span></div><ul><li>Added synchronized volume control to the expanded player.</li><li>Made Shuffle control more visible and removed duplicate click handling.</li><li>Improved language consistency for dynamic labels and accessibility text.</li></ul></li>
+<li class="release-item current"><div class="release-version">Beta 3.1.9<span class="release-date">18 Dec 2026</span></div><ul>
+<li>Extended the expanded-player background crossfade to two seconds.</li><li>Slowed album-art transitions for smoother track changes.</li><li>Connected the expanded-player Shuffle control to playlist shuffle.</li><li>Added audio-format quality details below the volume control.</li><li>Localized release notes in Thai, English and Japanese.</li>
+</ul></li>
+<li class="release-item"><div class="release-version">Beta 3.1.7 <span class="release-date">18 Dec 2026</span></div><ul><li>Added optional persistent PROFILE SOUND PRESET memory.</li><li>Improved live pitch updates and Safari compatibility.</li><li>Added artwork and ambient-background transitions.</li><li>Reduced unnecessary visualizer work in background tabs.</li><li>Improved Thai, English and Japanese translation handling.</li></ul></li>
+<li class="release-item"><div class="release-version">Beta 3.1.6 <span class="release-date">18 Dec 2026</span></div><ul><li>Updated the volume control to the EQ-style pill slider.</li><li>Refined minimal playback icons.</li></ul></li>
+<li class="release-item"><div class="release-version">Beta 3.1.4 <span class="release-date">18 Dec 2026</span></div><ul><li>Added Save Profile, shareable parameter codes and custom sound presets.</li><li>Refined Dark Mode Liquid Glass and profile import.</li></ul></li>
+<li class="release-item"><div class="release-version">Beta 2.9.0 <span class="release-date">18 Dec 2026</span></div><ul><li>Added drag-and-drop queue reordering and expanded-player refinements.</li></ul></li>
+</ol>
+  </section>
+</div>
+
 <div class="ambient" aria-hidden="true"></div>
 <main class="app">
   <header class="app-head">
     <div>
       <h1>CAXPTAN PLAYER</h1>
-      <p>Bass, sub-bass & soundstage tuning · Beta 2.5</p>
+      <p><span class="version-line">Bass, sub-bass & soundstage tuning · </span><button id="version-history-btn" class="version-history-btn" type="button" aria-haspopup="dialog" aria-controls="version-history-dialog">Beta 3.1.10</button></p>
     </div>
 <div class="head-actions">
       <button id="settings-btn" class="settings-btn" type="button" aria-label="การตั้งค่า" aria-expanded="false" aria-controls="settings-panel"><i data-lucide="settings"></i></button>
@@ -729,11 +1231,23 @@
         <div class="swatch-name" id="swatch-name">Multicolor</div>
         <h3 class="settings-subhead">Language</h3>
         <div class="chips">
-          <button id="lang-th" class="chip" type="button" aria-pressed="true">ไทย</button>
-          <button id="lang-en" class="chip" type="button" aria-pressed="false">English</button>
-          <button id="lang-ja" class="chip" type="button" aria-pressed="false">日本語</button>
+          <button id="lang-th" class="chip" type="button" aria-pressed="true">🇹🇭 ไทย</button>
+          <button id="lang-en" class="chip" type="button" aria-pressed="false">🇬🇧 English</button>
+          <button id="lang-ja" class="chip" type="button" aria-pressed="false">🇯🇵 日本語</button>
         </div>
         <div class="settings-divider"></div>
+        <h3>Music Library</h3>
+        <div class="music-cache-setting">
+          <div class="music-cache-copy"><strong>จำเพลงที่อัปโหลด</strong><small>เมื่อเพิ่มเพลงผ่านปุ่มอัปโหลดปกติ ระบบจะบันทึกไฟล์ไว้ใน Browser และกู้คืน Playlist เมื่อกลับเข้าเว็บ</small></div>
+          <div class="music-cache-controls">
+            <input id="music-cache-toggle" class="music-cache-toggle" type="checkbox" role="switch" aria-label="เปิดหรือปิดการจำเพลง">
+          </div>
+        </div>
+        <p id="music-cache-status" class="music-cache-status">เปิดใช้เพื่อจำเพลงที่อัปโหลด</p>
+        <div class="settings-divider"></div>
+        <div class="settings-divider"></div>
+        <h3 id="remember-preset-title">Remember sound preset</h3>
+        <label class="remember-preset-row" for="remember-preset"><span id="remember-preset-copy">Restore your PROFILE SOUND PRESET and adjusted values when you reopen CAXPTAN PLAYER.</span><input id="remember-preset" type="checkbox"></label>
         <div class="glass-heading"><h3>Liquid Glass</h3><output id="glass-value" for="glass-opacity">65%</output></div>
         <div class="glass-preview" aria-label="Liquid Glass player preview">
           <div class="glass-preview-track"><span class="glass-preview-cover"></span><span class="glass-preview-copy"><b>CAXPTAN PLAYER</b><small>Preview Player</small></span><span class="glass-preview-controls">Ⅱ　›</span></div>
@@ -774,9 +1288,14 @@
         </div>
         <div class="volume">
           <i data-lucide="volume-2"></i>
-          <input id="volume" type="range" min="0" max="100" value="100" aria-label="ระดับเสียง">
+          <div class="pill-slider volume-pill">
+            <button class="pill-step minus" type="button" id="volume-down" aria-label="ลดเสียง">−</button>
+            <input id="volume" type="range" min="0" max="100" step="1" value="100" aria-label="ระดับเสียง">
+            <button class="pill-step plus" type="button" id="volume-up" aria-label="เพิ่มเสียง">+</button>
+          </div>
           <output id="volume-value">100%</output>
         </div>
+        <div class="audio-quality-row"><span id="audio-quality-label">คุณภาพไฟล์เสียง</span><strong id="audio-quality-value">ยังไม่ทราบ</strong></div>
         <p id="playback-status" class="status" role="status" aria-live="polite">เลือกไฟล์เพื่อเริ่มฟัง</p>
         
       </section>
@@ -804,6 +1323,11 @@
           <input id="audio-file" type="file" accept=".mp3,audio/mpeg,.mp4,video/mp4" multiple>
         </label>
         <p id="file-info" class="file-info" aria-live="polite">ยังไม่มีเพลงใน Playlist</p>
+        <div id="import-progress" class="import-progress" role="status" aria-live="polite" aria-atomic="true">
+          <div class="import-progress-top"><strong id="import-progress-title">กำลังประมวลผลไฟล์</strong><span id="import-progress-percent">0%</span></div>
+          <div class="import-progress-track"><div id="import-progress-fill" class="import-progress-fill"></div></div>
+          <div id="import-progress-note" class="import-progress-note">กำลังเตรียมรายการเพลง…</div>
+        </div>
         <div class="playlist-panel">
           <div class="playlist-head">
             <strong style="font-size:13px">Playlist</strong>
@@ -822,10 +1346,11 @@
   </div>
 
   <section class="card eq" aria-labelledby="eq-title">
-        <header class="eq-head">
+        <header class="eq-head eq-collapsible-head">
           <h2 id="eq-title">EQUALIZER SUB-BASS</h2>
-          <span class="eq-version">VERSION 2.1</span>
+          <button id="eq-collapse-toggle" class="eq-collapse-toggle" type="button" aria-expanded="true" aria-controls="eq-content" aria-label="ย่อหรือขยาย Equalizer"><i data-lucide="chevron-up"></i></button>
         </header>
+        <div id="eq-content" class="eq-content">
 
         <nav class="tabs" role="tablist" aria-label="หมวดการปรับเสียง">
           <button class="tab" type="button" role="tab" data-panel="panel-sub" aria-selected="true">SUB-BASS</button>
@@ -849,6 +1374,11 @@
               <button class="chip" type="button" data-preset="custom" aria-pressed="true">CUSTOM</button>
             </div>
             <p id="preset-status" class="hint">กำลังใช้ค่าที่กำหนดเอง</p>
+            <div class="profile-toolbar">
+              <button id="import-profile-open" class="profile-action" type="button"><i data-lucide="file-up"></i> Import Profile</button>
+            </div>
+            <div id="custom-profile-chips" class="chips custom-profile-chips" aria-label="Saved sound profiles"></div>
+
           </div>
           <div class="field">
             <div class="field-head"><label for="cutoff">ความถี่ SUB-BASS</label><output id="cutoff-value">90 Hz</output></div>
@@ -1034,8 +1564,10 @@
           </div>
         </div>
 
-        <div class="eq-footer">
+        <div class="eq-footer profile-footer">
           <button id="reset-btn" class="btn-danger" type="button">RESET ALL</button>
+          <button id="save-profile-open" class="profile-action primary" type="button"><i data-lucide="bookmark-plus"></i> SAVE PROFILE</button>
+        </div>
         </div>
   </section>
 </main>
@@ -1089,7 +1621,16 @@
         <button id="big-prev" class="icon-btn" type="button" aria-label="เริ่มเพลงใหม่"><i data-lucide="skip-back"></i></button>
         <button id="big-play" class="play-btn" type="button" aria-label="เล่นเพลง"><i data-lucide="play"></i></button>
         <button id="big-next" class="icon-btn" type="button" aria-label="ไปท้ายเพลง"><i data-lucide="skip-forward"></i></button>
-        <button aria-pressed="false" id="big-shuffle" class="icon-btn" type="button" aria-label="สุ่มลำดับเพลง"><i data-lucide="shuffle"></i></button>
+        <button aria-pressed="false" id="big-shuffle" class="icon-btn" type="button" aria-label="สุ่มลำดับเพลง" title="สุ่มลำดับเพลง"><i data-lucide="shuffle"></i></button>
+      </div>
+      <div class="volume big-volume" aria-label="ระดับเสียง">
+        <i data-lucide="volume-2"></i>
+        <div class="pill-slider volume-pill">
+          <button class="pill-step minus" type="button" id="big-volume-down" aria-label="ลดเสียง">−</button>
+          <input id="big-volume" type="range" min="0" max="100" step="1" value="100" aria-label="ระดับเสียง">
+          <button class="pill-step plus" type="button" id="big-volume-up" aria-label="เพิ่มเสียง">+</button>
+        </div>
+        <output id="big-volume-value">100%</output>
       </div>
     </div>
     <aside class="big-side">
@@ -1098,6 +1639,44 @@
     </aside>
   </div>
 </div>
+
+<div id="profile-modal" class="profile-modal" hidden>
+  <section class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <header class="profile-dialog-head">
+      <div><h2 id="profile-modal-title">Save Sound Profile</h2><p>บันทึกและแชร์ค่าการปรับเสียงทั้งหมด</p></div>
+      <button id="profile-modal-close" class="profile-close" type="button" aria-label="ปิด">×</button>
+    </header>
+    <div class="profile-tabs">
+      <button type="button" class="profile-tab active" data-profile-tab="save">Save Profile</button>
+      <button type="button" class="profile-tab" data-profile-tab="import">Import Profile</button>
+    </div>
+    <div id="profile-save-pane" class="profile-pane">
+      <label class="profile-label" for="profile-name">ชื่อโปรไฟล์</label>
+      <input id="profile-name" class="profile-input" maxlength="32" placeholder="เช่น Deep Bass / My Car">
+      <div class="profile-choice">
+        <label><input type="radio" name="profile-destination" value="preset" checked> บันทึกใน PROFILE SOUND PRESET</label>
+        <label><input type="radio" name="profile-destination" value="code"> สร้างรหัสพารามิเตอร์เพื่อแชร์</label>
+      </div>
+      <div class="profile-summary-head"><strong>พารามิเตอร์ปัจจุบัน</strong><span id="profile-param-count">0 ค่า</span></div>
+      <div id="profile-parameter-list" class="profile-parameter-list"></div>
+      <div id="profile-code-output-wrap" hidden>
+        <label class="profile-label" for="profile-code-output">รหัสพารามิเตอร์</label>
+        <textarea id="profile-code-output" class="profile-code" rows="4" readonly></textarea>
+        <button id="profile-copy-code" class="profile-action" type="button">คัดลอกรหัส</button>
+      </div>
+      <button id="profile-save-confirm" class="profile-action primary block" type="button">บันทึกโปรไฟล์</button>
+    </div>
+    <div id="profile-import-pane" class="profile-pane" hidden>
+      <label class="profile-label" for="profile-code-input">วางรหัสของเพื่อนได้ที่นี่</label>
+      <textarea id="profile-code-input" class="profile-code" rows="5" placeholder="วางรหัสของเพื่อนได้ที่นี่"></textarea>
+      <label class="profile-label" for="profile-import-name">ชื่อโปรไฟล์ (ไม่บังคับ)</label>
+      <input id="profile-import-name" class="profile-input" maxlength="32" placeholder="Imported Profile">
+      <button id="profile-import-confirm" class="profile-action primary block" type="button">ตรวจสอบและนำเข้า</button>
+      <p id="profile-message" class="profile-message" role="status"></p>
+    </div>
+  </section>
+</div>
+
 <audio id="audio" preload="metadata"></audio>
 
 <script>
@@ -1147,6 +1726,7 @@ function applyGlassTransparency(value){
   player.style.setProperty('--glass-blur', blur.toFixed(1) + 'px');
   player.style.setProperty('--glass-sheen', sheen.toFixed(3));
   preview.style.setProperty('--preview-fill', fill.toFixed(3));
+  preview.style.setProperty('--preview-sheen', sheen.toFixed(3));
   preview.style.setProperty('--preview-blur', blur.toFixed(1) + 'px');
   preview.style.setProperty('--preview-sheen', sheen.toFixed(3));
   glassValue.textContent = n + '%';
@@ -1447,6 +2027,7 @@ function refresh(){
   const ratio = hasDuration ? Math.max(0, Math.min(1, time / duration)) : 0;
 
   setPlayIcon(audio.paused);
+  syncMediaSession();
   syncFloatToggles();
   refreshBig();
   fitAllMarquees();
@@ -1651,11 +2232,15 @@ function updateSound(){
       id === 'soundstage' ? directional(n, T('ด้านซ้าย'), T('ด้านขวา')) : n + '%';
   }
   $('volume-value').textContent = number('volume') + '%';
+  if ($('big-volume')) { $('big-volume').value=number('volume'); $('big-volume-value').textContent=number('volume')+'%'; }
   syncPads(); syncModes(); syncChoices();
   document.querySelectorAll('input[type="range"]').forEach(setFill);
   updateDiagram();
-  audio.preservesPitch = false;
-  audio.playbackRate = Math.pow(2, number('pitch') / 12);
+  const pitchRate = Math.pow(2, number('pitch') / 12);
+  try { audio.preservesPitch = false; } catch {}
+  try { audio.webkitPreservesPitch = false; } catch {}
+  try { audio.mozPreservesPitch = false; } catch {}
+  if (Number.isFinite(pitchRate)) audio.playbackRate = pitchRate;
   if (!context) return;
 
   const t = context.currentTime, smooth = (param, value) => param.setTargetAtTime(value, t, .025);
@@ -1746,6 +2331,7 @@ document.querySelectorAll('[data-preset]').forEach(button => button.addEventList
   }
   selectPreset(name);
   updateSound();
+  persistSoundState();
 }));
 document.querySelectorAll('input[type="range"],select,input[type="checkbox"]').forEach(input => {
   if (input.id === 'seek') return;
@@ -1753,12 +2339,53 @@ document.querySelectorAll('input[type="range"],select,input[type="checkbox"]').f
     selectPreset('custom'); updateSound();
   });
 });
+const rememberPresetToggle = $('remember-preset');
+const rememberPresetKey = 'caxptan-remember-sound-preset-v1';
+const rememberedSoundKey = 'caxptan-remembered-sound-state-v1';
+let rememberSoundEnabled = false;
+try { rememberSoundEnabled = localStorage.getItem(rememberPresetKey) === '1'; } catch {}
+rememberPresetToggle.checked = rememberSoundEnabled;
+function persistSoundState(){
+  if (!rememberSoundEnabled) return;
+  const values = {};
+  for (const id of [...new Set([...numericIds, ...Object.keys(defaults)])]) {
+    const el = $(id); if (el) values[id] = el.type === 'checkbox' ? el.checked : el.value;
+  }
+  const preset = document.querySelector('[data-preset][aria-pressed="true"]')?.dataset.preset || 'custom';
+  try { localStorage.setItem(rememberedSoundKey, JSON.stringify({values,preset})); } catch {}
+}
+rememberPresetToggle.addEventListener('change', () => {
+  rememberSoundEnabled = rememberPresetToggle.checked;
+  try {
+    localStorage.setItem(rememberPresetKey, rememberSoundEnabled ? '1' : '0');
+    if (rememberSoundEnabled) persistSoundState(); else localStorage.removeItem(rememberedSoundKey);
+  } catch {}
+});
+if (rememberSoundEnabled) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(rememberedSoundKey) || 'null');
+    if (saved?.values) {
+      for (const [id,value] of Object.entries(saved.values)) {
+        const el = $(id); if (!el) continue;
+        if (el.type === 'checkbox') el.checked = !!value; else el.value = value;
+      }
+      const selected = document.querySelector('[data-preset="' + (saved.preset || 'custom') + '"]');
+      if (selected) selectPreset(saved.preset || 'custom');
+      updateSound();
+    }
+  } catch (e) { console.warn('Preset restore failed', e); }
+}
+document.querySelectorAll('input[type="range"],select,input[type="checkbox"]').forEach(el => {
+  if (el.id === 'seek' || el.id === 'remember-preset') return;
+  el.addEventListener('input', persistSoundState);
+  el.addEventListener('change', persistSoundState);
+});
 $('reset-btn').addEventListener('click', () => {
   // Reset sound-processing category controls, but keep the independent song Pitch.
   const preservedPitch = $('pitch').value;
   applyValues(defaults);
   $('pitch').value = preservedPitch;
-  selectPreset('custom'); updateSound();
+  selectPreset('custom'); updateSound(); persistSoundState();
   setStatus(fileUrl ? 'คืนค่าเริ่มต้นของการตั้งค่าเสียงแล้ว' : 'คืนค่าเริ่มต้นของการตั้งค่าเสียงแล้ว · เลือกเพลงเพื่อฟัง');
 });
 
@@ -1877,7 +2504,12 @@ function renderPlaylist(){
 }
 
 function syncTrackDetails(track){
-  const fallback = track.file ? track.file.name.replace(/\.mp3$/i, '') : 'YouTube';
+  ['main-cover','float-cover'].forEach(id => {
+    const img = $(id);
+    if (img) img.classList.add('track-switching');
+  });
+  setAudioQuality(track.audioQuality || {label:track.type==='youtube'?'YouTube · Streaming':T('กำลังวิเคราะห์ไฟล์'),kind:'unknown'});
+  const fallback = track.file ? track.file.name.replace(/\.(mp3|mp4)$/i, '') : 'YouTube';
   $('track-name').textContent = $('float-title').textContent = track.title || fallback;
   $('track-artist').textContent = $('float-artist').textContent = track.artist || 'ไม่ทราบศิลปิน';
 
@@ -1887,10 +2519,13 @@ function syncTrackDetails(track){
   for (const prefix of ['main', 'float']) {
     const image = $(prefix + '-cover');
     if (coverUrl) {
+      image.onload = () => image.classList.remove('track-switching');
       image.src = coverUrl;
+      if (image.complete && image.naturalWidth) requestAnimationFrame(() => image.classList.remove('track-switching'));
       image.hidden = false;
       $(prefix + '-cover-placeholder').hidden = true;
     } else {
+      image.classList.remove('track-switching');
       image.hidden = true;
       image.removeAttribute('src');
       $(prefix + '-cover-placeholder').hidden = false;
@@ -1906,10 +2541,58 @@ function syncTrackDetails(track){
   }
 }
 
+
+function detectAudioQuality(file){
+  const name=(file?.name||'').toLowerCase(), ext=(name.split('.').pop()||'').toLowerCase();
+  if (!file) return {label:T('ยังไม่ทราบ'),kind:'unknown'};
+  if (ext==='mp3') {
+    return file.slice(0,262144).arrayBuffer().then(buf=>{
+      const b=new Uint8Array(buf);
+      for(let i=0;i+4<b.length;i++){
+        if(b[i]!==0xff || (b[i+1]&0xe0)!==0xe0) continue;
+        const version=(b[i+1]>>3)&3, layer=(b[i+1]>>1)&3, brIndex=(b[i+2]>>4)&15, srIndex=(b[i+2]>>2)&3;
+        if(version===1||layer!==1||brIndex===0||brIndex===15||srIndex===3) continue;
+        const rates=version===3?[44100,48000,32000]:version===2?[22050,24000,16000]:[11025,12000,8000];
+        const bitrates=version===3?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
+        const kbps=bitrates[brIndex], sr=rates[srIndex];
+        return {label:`MP3 · ${kbps} kbps · ${sr/1000} kHz`,kind:'lossy'};
+      }
+      return {label:'MP3 · Lossy',kind:'lossy'};
+    }).catch(()=>({label:'MP3 · Lossy',kind:'lossy'}));
+  }
+  if (ext==='flac') return file.slice(0,65536).arrayBuffer().then(buf=>{
+    const b=new Uint8Array(buf), view=new DataView(buf);
+    for(let i=4;i+18<b.length;i++){
+      if((b[i]&0x7f)===0 && i+18<b.length){
+        const packed=Array.from(b.slice(i+14,i+22)).reduce((n,x)=>n*256n+BigInt(x),0n);
+        const sampleRate=Number((packed>>44n)&0xfffffn), bits=Number(((packed>>36n)&0x1fn)+1n);
+        const khz=(sampleRate/1000).toFixed(sampleRate%1000?1:0);
+        return {label:sampleRate>=88200&&bits>16?`Hi-Res Lossless · ${khz} kHz / ${bits}-bit`:`FLAC Lossless · ${khz} kHz / ${bits}-bit`,kind:sampleRate>=88200&&bits>16?'hires':'lossless'};
+      }
+    }
+    return {label:'FLAC · Lossless',kind:'lossless'};
+  }).catch(()=>({label:'FLAC · Lossless',kind:'lossless'}));
+  if (ext==='wav'||ext==='wave'||ext==='aiff'||ext==='aif'||ext==='alac'||ext==='m4a') {
+    const lossless=['wav','wave','aiff','aif','alac'].includes(ext);
+    return Promise.resolve({label:lossless?(ext==='wav'||ext==='wave'?'WAV · PCM Lossless':ext.toUpperCase()+' · Lossless'):'AAC/ALAC · ตรวจสอบ Codec',kind:lossless?'lossless':'unknown'});
+  }
+  if (ext==='ogg'||ext==='opus'||ext==='aac') return Promise.resolve({label:ext.toUpperCase()+' · Lossy',kind:'lossy'});
+  return Promise.resolve({label:ext.toUpperCase()+' · '+T('ไม่ทราบรูปแบบ'),kind:'unknown'});
+}
+function setAudioQuality(info){
+  const el=$('audio-quality-value');
+  if(!el) return;
+  el.textContent=info?.label||T('ยังไม่ทราบ');
+  el.classList.toggle('lossless',info?.kind==='lossless');
+  el.classList.toggle('hires',info?.kind==='hires');
+}
+
 async function readTrackMetadata(track){
   try {
-    const info = metadata(await track.file.arrayBuffer());
+    const [info, quality] = await Promise.all([track.file.arrayBuffer().then(metadata), detectAudioQuality(track.file)]);
+    track.audioQuality = quality;
     if (!playlist.includes(track)) return;
+    if (playlist[currentIndex]?.id === track.id) setAudioQuality(quality);
     track.title = info.title || track.file.name.replace(/\.mp3$/i, '');
     track.artist = info.artist || 'ไม่ทราบศิลปิน';
     if (info.art) track.coverUrl = URL.createObjectURL(info.art);
@@ -1931,6 +2614,7 @@ async function loadTrack(track, autoplay = false, rememberCurrent = true){
   }
 
   currentIndex = index;
+  syncMediaSession();
   if (shuffleEnabled) shuffleQueue = shuffleQueue.filter(id => id !== track.id);
   const token = ++loadToken;
   resetSpectrumState();
@@ -2037,13 +2721,276 @@ function addYouTube(){
   if (wasEmpty) loadTrack(track, false, false);
 }
 
-function addFiles(fileList){
+
+function updateImportProgress(done, total, active = true){
+  const panel = $('import-progress');
+  if (!panel) return;
+  panel.classList.remove('completed');
+  panel.classList.toggle('active', active);
+  if (!active) return;
+  $('import-progress-percent').textContent = (total ? Math.round(done / total * 100) : 0) + '%';
+  $('import-progress-fill').style.width = (total ? done / total * 100 : 0) + '%';
+  $('import-progress-note').textContent = done + ' / ' + total + ' ไฟล์';
+  $('import-progress-title').textContent = done >= total ? 'ประมวลผลเสร็จแล้ว' : 'กำลังประมวลผลไฟล์';
+}
+
+async function processImportedTrack(track){
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  await readTrackMetadata(track);
+  track.duration = await probeDuration(track);
+  if (playlist.includes(track)) renderPlaylist();
+}
+
+function setupMediaSession(){
+  if (!('mediaSession' in navigator)) return;
+  const handlers = {
+    play: () => { if (audio.paused) togglePlayback(); },
+    pause: () => { if (!audio.paused) { audio.pause(); setStatus('หยุดชั่วคราว'); refresh(); } },
+    nexttrack: () => nextTrack(),
+    previoustrack: () => previousTrack(),
+    seekbackward: d => { if (audio.duration) seekTo((audio.currentTime - (d.seekOffset || 10)) / audio.duration); },
+    seekforward: d => { if (audio.duration) seekTo((audio.currentTime + (d.seekOffset || 10)) / audio.duration); },
+    seekto: d => { if (Number.isFinite(d.seekTime) && audio.duration) { audio.currentTime = d.seekTime; refresh(); } }
+  };
+  for (const [name, handler] of Object.entries(handlers)) {
+    try { navigator.mediaSession.setActionHandler(name, handler); } catch {}
+  }
+}
+
+function syncMediaSession(){
+  if (!('mediaSession' in navigator)) return;
+  const track = playlist[currentIndex];
+  if (track && 'MediaMetadata' in window) {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title || 'CAXPTAN PLAYER',
+        artist: track.artist || 'ไม่ทราบศิลปิน',
+        album: 'CAXPTAN PLAYER',
+        artwork: track.coverUrl ? [{src: track.coverUrl}] : []
+      });
+    } catch {}
+  }
+  try { navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; } catch {}
+}
+
+
+/* ---------- Local Music Library Cache ---------- */
+const MUSIC_CACHE_DB='caxptan-player-library';
+const MUSIC_CACHE_STORE='last-folder';
+let restoringMusicCache=false;
+function openMusicCacheDB(){
+  return new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)){reject(new Error('IndexedDB ไม่รองรับ'));return;}
+    const request=indexedDB.open(MUSIC_CACHE_DB,2);
+    request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(MUSIC_CACHE_STORE))request.result.createObjectStore(MUSIC_CACHE_STORE);};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error||new Error('เปิดฐานข้อมูลไม่สำเร็จ'));
+  });
+}
+async function musicCacheWrite(files){
+  const db=await openMusicCacheDB();
+  try{
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(MUSIC_CACHE_STORE,'readwrite');
+      const records=Array.from(files).filter(isSupported).map(file=>({
+        name:file.name,type:file.type||'',lastModified:file.lastModified||Date.now(),
+        relativePath:file.webkitRelativePath||file.name,blob:file
+      }));
+      tx.objectStore(MUSIC_CACHE_STORE).put({savedAt:Date.now(),files:records},'latest');
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('บันทึกไม่สำเร็จ'));
+    });
+  }finally{db.close();}
+}
+async function musicCacheRead(){
+  const db=await openMusicCacheDB();
+  try{
+    return await new Promise((resolve,reject)=>{
+      const req=db.transaction(MUSIC_CACHE_STORE,'readonly').objectStore(MUSIC_CACHE_STORE).get('latest');
+      req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+    });
+  }finally{db.close();}
+}
+
+async function musicCachePut(key,value){
+  const db=await openMusicCacheDB();
+  try{await new Promise((resolve,reject)=>{
+    const tx=db.transaction(MUSIC_CACHE_STORE,'readwrite');tx.objectStore(MUSIC_CACHE_STORE).put(value,key);
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+  });}finally{db.close();}
+}
+async function musicCacheGet(key){
+  const db=await openMusicCacheDB();
+  try{return await new Promise((resolve,reject)=>{
+    const req=db.transaction(MUSIC_CACHE_STORE,'readonly').objectStore(MUSIC_CACHE_STORE).get(key);
+    req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+  });}finally{db.close();}
+}
+async function collectDirectoryFiles(dirHandle){
+  const result=[];
+  async function walk(handle){
+    for await(const entry of handle.values()){
+      if(entry.kind==='file'){
+        const file=await entry.getFile();
+        if(isSupported(file)) result.push(file);
+      }else if(entry.kind==='directory') await walk(entry);
+    }
+  }
+  await walk(dirHandle);
+  return result;
+}
+async function restoreChromeDirectory(){
+  if(!('showDirectoryPicker' in window))return false;
+  const handle=await musicCacheGet('directory-handle');
+  if(!handle)return false;
+  let permission='prompt';
+  try{permission=await handle.queryPermission({mode:'read'});}catch{}
+  if(permission!=='granted'){
+    setMusicCacheStatus('Chrome ต้องอนุญาตเข้าถึงโฟลเดอร์อีกครั้ง · กด “เลือกโฟลเดอร์เพลง”');
+    return false;
+  }
+  const files=await collectDirectoryFiles(handle);
+  if(!files.length){setMusicCacheStatus('ไม่พบไฟล์เพลงในโฟลเดอร์เดิม');return true;}
+  restoringMusicCache=true;
+  try{
+    setMusicCacheStatus('กำลังอ่านโฟลเดอร์เดิม '+files.length+' เพลง…');
+    await addFiles(files);
+    setMusicCacheStatus('เชื่อมต่อโฟลเดอร์เดิมแล้ว · '+files.length+' เพลง');
+  }finally{restoringMusicCache=false;}
+  return true;
+}
+async function chooseChromeDirectory(){
+  try{
+    const handle=await window.showDirectoryPicker({mode:'read'});
+    const permission=await handle.requestPermission({mode:'read'});
+    if(permission!=='granted'){setMusicCacheStatus('ยังไม่ได้รับอนุญาตเข้าถึงโฟลเดอร์',true);return;}
+    await musicCachePut('directory-handle',handle);
+    const files=await collectDirectoryFiles(handle);
+    if(!files.length){setMusicCacheStatus('ไม่พบไฟล์เพลงที่รองรับในโฟลเดอร์นี้');return;}
+    // Store the actual audio blobs in IndexedDB so the playlist survives even
+    // when Chrome does not restore the folder permission on the next visit.
+    await musicCacheWrite(files);
+    restoringMusicCache=true;
+    try{
+      setMusicCacheStatus('กำลังบันทึกไฟล์เพลง '+files.length+' เพลง…');
+      await addFiles(files);
+      setMusicCacheStatus('บันทึกไฟล์เพลงไว้ใน Browser แล้ว · '+files.length+' เพลง');
+    }finally{restoringMusicCache=false;}
+  }catch(error){
+    if(error?.name!=='AbortError'){console.warn(error);setMusicCacheStatus('เปิดโฟลเดอร์ไม่สำเร็จ: '+(error.message||'เกิดข้อผิดพลาด'),true);}
+  }
+}
+
+async function musicCacheClear(){
+  const db=await openMusicCacheDB();
+  try{await new Promise((resolve,reject)=>{
+    const tx=db.transaction(MUSIC_CACHE_STORE,'readwrite');tx.objectStore(MUSIC_CACHE_STORE).delete('latest');
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+  });}finally{db.close();}
+}
+function setMusicCacheStatus(message,isError=false){
+  const el=$('music-cache-status');if(!el)return;
+  el.textContent=message;el.style.color=isError?'#ef7777':'';
+}
+const playbackResumeKey='caxptan-playback-resume-v1';
+let resumeState=null;
+let resumeRestoreInProgress=false;
+let resumeWriteTimer=0;
+function trackResumeIdentity(track){
+  if(!track)return null;
+  return track.videoId ? 'youtube:'+track.videoId : 'file:'+String(track.file?.name||track.title||'');
+}
+function savePlaybackResume(){
+  if(resumeRestoreInProgress)return;
+  const track=playlist[currentIndex];
+  if(!track)return;
+  const state={identity:trackResumeIdentity(track),time:Number.isFinite(audio.currentTime)?audio.currentTime:0,wasPlaying:!audio.paused,updatedAt:Date.now()};
+  try{localStorage.setItem(playbackResumeKey,JSON.stringify(state));}catch{}
+}
+function schedulePlaybackResumeSave(){
+  clearTimeout(resumeWriteTimer);
+  resumeWriteTimer=setTimeout(savePlaybackResume,500);
+}
+function restorePlaybackResume(){
+  let state;
+  try{state=JSON.parse(localStorage.getItem(playbackResumeKey)||'null');}catch{}
+  if(!state?.identity)return false;
+  const index=playlist.findIndex(t=>trackResumeIdentity(t)===state.identity);
+  if(index<0)return false;
+  const track=playlist[index];
+  resumeRestoreInProgress=true;
+  loadTrack(track,false,false).then(()=>{
+    const resume=()=>{
+      if(Number.isFinite(state.time)&&state.time>0&&Number.isFinite(audio.duration)){
+        audio.currentTime=Math.min(state.time,Math.max(0,audio.duration-0.25));
+      }
+      refresh();
+      resumeRestoreInProgress=false;
+      if(state.wasPlaying){
+        // Browsers may block audible autoplay until the user interacts with the page.
+        const attempt=audio.play();
+        if(attempt?.then)attempt.then(()=>{setStatus('เล่นต่อจากตำแหน่งล่าสุดแล้ว');savePlaybackResume();}).catch(()=>{
+          setStatus('พร้อมเล่นต่อจากตำแหน่งล่าสุด · แตะปุ่มเล่นเพื่อเริ่ม');
+        });
+      }else{
+        setStatus('กู้คืนเพลงและตำแหน่งล่าสุดแล้ว');
+      }
+    };
+    if(audio.readyState>=1)resume();
+    else audio.addEventListener('loadedmetadata',resume,{once:true});
+  }).catch(error=>{
+    resumeRestoreInProgress=false;
+    console.warn('Playback resume failed',error);
+  });
+  return true;
+}
+audio.addEventListener('timeupdate',schedulePlaybackResumeSave);
+audio.addEventListener('pause',savePlaybackResume);
+audio.addEventListener('play',savePlaybackResume);
+window.addEventListener('pagehide',savePlaybackResume);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)savePlaybackResume();});
+
+async function restoreMusicLibrary(){
+  if(!$('music-cache-toggle')?.checked)return;
+  try{
+    // Prefer cached audio files: no folder picker or renewed permission needed.
+    const cached=await musicCacheRead();
+    if(cached?.files?.length){
+      const files=cached.files.map(item=>new File([item.blob],item.name,{type:item.type,lastModified:item.lastModified}));
+      restoringMusicCache=true;
+      setMusicCacheStatus('กำลังกู้คืนไฟล์เพลง '+files.length+' เพลง…');
+      await addFiles(files);
+      const resumed=restorePlaybackResume();
+      setMusicCacheStatus(resumed?'กู้คืนเพลง Playlist และตำแหน่งเล่นล่าสุดแล้ว · '+files.length+' เพลง':'กู้คืนไฟล์เพลงและ Playlist แล้ว · '+files.length+' เพลง');
+      return;
+    }
+    if('showDirectoryPicker' in window){
+      const restored=await restoreChromeDirectory();
+      if(restored)return;
+    }
+    setMusicCacheStatus('ยังไม่มีไฟล์เพลงที่บันทึกไว้ · เลือกเพลงหรือโฟลเดอร์เพื่อเริ่มบันทึก');
+  }catch(error){console.warn('Music cache restore failed',error);setMusicCacheStatus('กู้คืนไม่ได้: '+(error.message||'พื้นที่จัดเก็บไม่พร้อม'),true);}
+  finally{restoringMusicCache=false;}
+}
+async function saveMusicLibrary(files){
+  if(restoringMusicCache||!$('music-cache-toggle')?.checked)return;
+  try{
+    const list=Array.from(files||[]).filter(isSupported);
+    setMusicCacheStatus('กำลังบันทึกเพลง '+list.length+' เพลง…');
+    await musicCacheWrite(list);
+    setMusicCacheStatus('จำเพลงที่อัปโหลดแล้ว · '+list.length+' เพลง');
+  }catch(error){
+    console.warn('Music cache save failed',error);
+    setMusicCacheStatus('บันทึกไม่สำเร็จ อาจมีพื้นที่จัดเก็บไม่พอ',true);
+  }
+}
+
+async function addFiles(fileList){
   const files = Array.from(fileList || []);
   if (!files.length) return;
   const accepted = files.filter(isSupported);
   const rejected = files.length - accepted.length;
   if (!accepted.length) {
-    setStatus('กรุณาเลือกไฟล์ MP3 เท่านั้น', true);
+    setStatus('กรุณาเลือกไฟล์ MP3 หรือ MP4 ที่รองรับ', true);
     return;
   }
 
@@ -2051,29 +2998,48 @@ function addFiles(fileList){
   const added = accepted.map(file => ({
     id: 'track-' + (++trackIdCounter),
     file,
-    url: URL.createObjectURL(new Blob([file], { type: isVideoFile(file) ? 'video/mp4' : 'audio/mpeg' })),
+    url: URL.createObjectURL(file),
     isVideo: isVideoFile(file),
     coverUrl: null,
     title: file.name.replace(/\.(mp3|mp4)$/i, ''),
     artist: 'ไม่ทราบศิลปิน'
   }));
   playlist.push(...added);
+  if(!restoringMusicCache && $('music-cache-toggle')?.checked){
+    await saveMusicLibrary(playlist.map(track=>track.file));
+  }
   if (shuffleEnabled) rebuildShuffleQueue();
   renderPlaylist();
-  added.forEach(track => {
-    readTrackMetadata(track);
-    probeDuration(track).then(d => {
-      track.duration = d;
-      if (playlist.includes(track)) renderPlaylist();
-    });
-  });
-
+  updateImportProgress(0, added.length, true);
+  setStatus('กำลังประมวลผล ' + added.length + ' ไฟล์…');
   if (wasEmpty && playlist.length) loadTrack(playlist[0], false, false);
-  setStatus(rejected
-    ? 'เพิ่ม ' + accepted.length + ' เพลงแล้ว · ข้าม ' + rejected + ' ไฟล์ที่ไม่ใช่ MP3'
-    : 'เพิ่ม ' + accepted.length + ' เพลงเข้า Playlist แล้ว');
-}
 
+  let done = 0;
+  // Process one track at a time to reduce memory pressure on iOS Safari.
+  for (const track of added) {
+    try { await processImportedTrack(track); }
+    catch (error) { console.warn('Import processing failed:', track.file?.name, error); }
+    done++;
+    updateImportProgress(done, added.length, true);
+  }
+
+  setStatus(rejected
+    ? 'เพิ่ม ' + accepted.length + ' เพลงแล้ว · ข้าม ' + rejected + ' ไฟล์ที่ไม่รองรับ'
+    : 'เพิ่ม ' + accepted.length + ' เพลงเข้า Playlist แล้ว');
+  $('import-progress-title').textContent = 'ประมวลผลเสร็จแล้ว';
+  $('import-progress-note').textContent = 'พร้อมเล่น · ' + added.length + ' ไฟล์';
+  const completedPanel = $('import-progress');
+  const completedCount = added.length;
+  window.setTimeout(() => {
+    if (completedPanel && $('import-progress-percent').textContent === '100%' &&
+        $('import-progress-note').textContent === 'พร้อมเล่น · ' + completedCount + ' ไฟล์') {
+      completedPanel.classList.add('completed');
+      window.setTimeout(() => {
+        if (completedPanel.classList.contains('completed')) completedPanel.classList.remove('active');
+      }, 260);
+    }
+  }, 1200);
+}
 function rebuildShuffleQueue(){
   const currentId = playlist[currentIndex]?.id;
   shuffleQueue = playlist.filter(track => track.id !== currentId).map(track => track.id);
@@ -2164,6 +3130,8 @@ function removeTrack(trackId){
     renderPlaylist();
   }
   if (playlist.length) setStatus('นำเพลงออกจาก Playlist แล้ว');
+  lastQueueSig = '';
+  refreshBig();
 }
 
 $('playlist-list').addEventListener('click', event => {
@@ -2276,6 +3244,19 @@ function finishSeek(){
 }
 
 $('audio-file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+const musicCacheToggle=$('music-cache-toggle');
+try{musicCacheToggle.checked=localStorage.getItem('caxptan-music-cache-enabled')==='1';}catch{}
+musicCacheToggle.addEventListener('change',async()=>{
+  try{localStorage.setItem('caxptan-music-cache-enabled',musicCacheToggle.checked?'1':'0');}catch{}
+  if(musicCacheToggle.checked){
+    if(playlist.length) await saveMusicLibrary(playlist.map(track=>track.file));
+    else await restoreMusicLibrary();
+  }else{
+    setMusicCacheStatus('ปิดการจำเพลงแล้ว · เพลงที่บันทึกไว้ยังอยู่ในเครื่อง');
+  }
+});
+if(musicCacheToggle.checked) restoreMusicLibrary();
+
 const drop = $('drop-zone');
 for (const type of ['dragenter', 'dragover']) drop.addEventListener(type, e => { e.preventDefault(); drop.classList.add('drag'); });
 for (const type of ['dragleave', 'drop']) drop.addEventListener(type, e => { e.preventDefault(); drop.classList.remove('drag'); });
@@ -2354,16 +3335,15 @@ audio.addEventListener('error', () => {
     code === 2 ? 'อ่านไฟล์ไม่สำเร็จ ลองเลือกใหม่อีกครั้ง' :
     'ไม่สามารถอ่านไฟล์เสียงนี้ได้', true);
 });
-window.addEventListener('pagehide', () => {
-  audio.pause();
-  playlist.forEach(track => {
-    if (track.url) URL.revokeObjectURL(track.url);
-    if (track.coverUrl) URL.revokeObjectURL(track.coverUrl);
-  });
-  if (meterFrame) cancelAnimationFrame(meterFrame);
-  if (context) context.close();
+// Keep the media element, object URLs and Web Audio graph alive when Safari hides the page.
+// iOS can suspend the page's visual work; the native media session remains responsible for transport.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && context && context.state === 'suspended' && !audio.paused) {
+    context.resume().catch(() => {});
+  }
 });
 
+setupMediaSession();
 renderPlaylist();
 
 /* ---------- Equalizer tabs, XY pads, modes, choice chips ---------- */
@@ -2582,10 +3562,26 @@ function refreshBig(){
   const mainCover = $('main-cover');
   const showImg = !showVideo && !mainCover.hidden && !!mainCover.getAttribute('src');
   $('big-cover').hidden = !showImg;
-  if (showImg && $('big-cover').getAttribute('src') !== mainCover.getAttribute('src')) $('big-cover').src = mainCover.getAttribute('src');
+  if (showImg && $('big-cover').getAttribute('src') !== mainCover.getAttribute('src')) {
+    const img = $('big-cover'); img.classList.add('track-switching');
+    img.onload = () => img.classList.remove('track-switching');
+    img.src = mainCover.getAttribute('src');
+    if (img.complete && img.naturalWidth) requestAnimationFrame(() => img.classList.remove('track-switching'));
+  }
   $('big-cover-ph').hidden = showImg || showVideo;
   $('big-video').hidden = !showVideo;
-  bigPlayer.style.setProperty('--big-bg', showImg ? 'url("' + mainCover.getAttribute('src') + '")' : 'none');
+  const nextBigBg = showImg ? 'url("' + mainCover.getAttribute('src') + '")' : 'none';
+  const oldBigBg = bigPlayer.dataset.bgValue || 'none';
+  if (nextBigBg !== oldBigBg) {
+    bigPlayer.style.setProperty('--big-bg-old', oldBigBg);
+    bigPlayer.style.setProperty('--big-bg', nextBigBg);
+    bigPlayer.dataset.bgValue = nextBigBg;
+    bigPlayer.classList.remove('bg-crossfade');
+    void bigPlayer.offsetWidth;
+    bigPlayer.classList.add('bg-crossfade');
+    clearTimeout(bigPlayer._bgFadeTimer);
+    bigPlayer._bgFadeTimer = setTimeout(() => bigPlayer.classList.remove('bg-crossfade'), 2050);
+  }
   bigBars.forEach((b, i) => { b.style.backgroundColor = frequencyBars[i].style.backgroundColor || ''; });
   syncBigVideo(track, showVideo);
 
@@ -2601,7 +3597,7 @@ function refreshBig(){
   $('big-prev').disabled = !fileUrl;
   $('big-next').disabled = !fileUrl;
 
-  const upcoming = upcomingTracks(8);
+  const upcoming = upcomingTracks(playlist.length);
   $('big-next-line').textContent = upcoming.length ? 'ถัดไป: ' + (upcoming[0].title || '') : 'ไม่มีเพลงถัดไป';
   {
     const sig = upcoming.map(t => t.id).join('|');
@@ -2626,6 +3622,41 @@ $('big-prev').addEventListener('click', () => $('float-prev').click());
 $('big-next').addEventListener('click', () => $('float-next').click());
 $('big-repeat').addEventListener('click', () => $('repeat-btn').click());
 $('big-shuffle').addEventListener('click', () => $('shuffle-btn').click());
+
+(() => {
+ const content=$('eq-content'),button=$('eq-collapse-toggle');
+ if(!content||!button)return;
+ const setCollapsed=collapsed=>{
+   content.classList.toggle('is-collapsed',collapsed);
+   button.setAttribute('aria-expanded',String(!collapsed));
+   button.setAttribute('aria-label',collapsed?'ขยาย Equalizer':'ย่อ Equalizer');
+   button.innerHTML=`<i data-lucide="${collapsed?'chevron-down':'chevron-up'}"></i>`;
+   if(window.lucide)lucide.createIcons();
+   try{localStorage.setItem('caxptan-eq-collapsed',String(collapsed));}catch{}
+ };
+ let collapsed=false;try{collapsed=localStorage.getItem('caxptan-eq-collapsed')==='true';}catch{}
+ setCollapsed(collapsed);
+ button.addEventListener('click',()=>setCollapsed(!content.classList.contains('is-collapsed')));
+})();
+
+
+(() => {
+ const main=$('volume'), big=$('big-volume');
+ if(!main||!big)return;
+ const sync=()=>{
+   const v=String(Math.max(0,Math.min(100,Number(big.value)||0)));
+   big.value=main.value=v;
+   main.dispatchEvent(new Event('input',{bubbles:true}));
+   main.dispatchEvent(new Event('change',{bubbles:true}));
+   $('big-volume-value').textContent=v+'%';
+ };
+ big.addEventListener('input',sync);
+ $('big-volume-down').addEventListener('click',()=>{big.value=Math.max(0,Number(big.value)-1);sync();});
+ $('big-volume-up').addEventListener('click',()=>{big.value=Math.min(100,Number(big.value)+1);sync();});
+ main.addEventListener('input',()=>{big.value=main.value;$('big-volume-value').textContent=main.value+'%';});
+ big.value=main.value;$('big-volume-value').textContent=main.value+'%';
+})();;
+
 bigPlayer.addEventListener('click', e => { if (e.target === bigPlayer) closeBigPlayer(); });
 const bigBar = $('big-bar');
 bigBar.addEventListener('pointerdown', e => {
@@ -2771,6 +3802,48 @@ function upcomingTracks(limit = 5){
   for (let k = 1; k <= Math.min(limit, n - 1); k++) out.push(playlist[(currentIndex + k) % n]);
   return out;
 }
+
+
+function reorderUpcomingTrack(trackId, targetId, placeAfter = false){
+  if (!trackId || !targetId || trackId === targetId) return;
+  if (shuffleEnabled) {
+    const from = shuffleQueue.indexOf(trackId);
+    const target = shuffleQueue.indexOf(targetId);
+    if (from < 0 || target < 0) return;
+    const [moved] = shuffleQueue.splice(from, 1);
+    let insertAt = shuffleQueue.indexOf(targetId) + (placeAfter ? 1 : 0);
+    shuffleQueue.splice(insertAt, 0, moved);
+  } else {
+    const from = playlist.findIndex(t => t.id === trackId);
+    const target = playlist.findIndex(t => t.id === targetId);
+    if (from <= currentIndex || target <= currentIndex || from < 0 || target < 0) return;
+    const [moved] = playlist.splice(from, 1);
+    let insertAt = playlist.findIndex(t => t.id === targetId) + (placeAfter ? 1 : 0);
+    playlist.splice(insertAt, 0, moved);
+  }
+  renderPlaylist();
+  lastQueueSig = '';
+  refreshBig();
+}
+
+function playTrackNext(trackId){
+  const track = playlist.find(t => t.id === trackId);
+  if (!track || trackId === playlist[currentIndex]?.id) return;
+  if (shuffleEnabled) {
+    shuffleQueue = shuffleQueue.filter(id => id !== trackId);
+    shuffleQueue.unshift(trackId);
+  } else {
+    const oldIndex = playlist.findIndex(t => t.id === trackId);
+    const [item] = playlist.splice(oldIndex, 1);
+    playlist.splice(Math.max(0, currentIndex + 1), 0, item);
+    if (oldIndex <= currentIndex) currentIndex++;
+  }
+  renderPlaylist();
+  lastQueueSig = '';
+  refreshBig();
+  setStatus('เพิ่มเพลงนี้เป็นเพลงถัดไปแล้ว');
+}
+
 function renderBigQueue(list){
   const ul = $('big-queue');
   ul.replaceChildren();
@@ -2782,19 +3855,30 @@ function renderBigQueue(list){
     ul.append(li);
     return;
   }
-  list.forEach(track => {
+
+  list.forEach((track, index) => {
     const li = document.createElement('li');
+    li.dataset.trackId = track.id;
+    li.style.animationDelay = Math.min(index * 22, 180) + 'ms';
+
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.className = 'queue-track';
+    btn.draggable = true;
+    btn.setAttribute('aria-label', 'ลากเพื่อจัดลำดับคิว หรือกดเพื่อเล่น ' + (track.title || 'เพลง'));
+
+    const grip = document.createElement('span');
+    grip.className = 'queue-grip';
+    grip.innerHTML = '<i data-lucide="grip-vertical"></i>';
+
     const thumb = document.createElement('span');
     thumb.className = 'big-queue-cover';
     if (track.coverUrl) {
       const img = document.createElement('img');
       img.src = track.coverUrl; img.alt = ''; img.loading = 'lazy';
       thumb.append(img);
-    } else {
-      thumb.textContent = '♪';
-    }
+    } else thumb.textContent = '♪';
+
     const textWrap = document.createElement('span');
     textWrap.className = 'bq-text';
     const strong = document.createElement('strong');
@@ -2803,12 +3887,130 @@ function renderBigQueue(list){
     small.textContent = track.artist || 'ไม่ทราบศิลปิน';
     textWrap.append(strong, small);
     btn.append(thumb, textWrap);
-    btn.addEventListener('click', () => loadTrack(track, true, true));
+    btn.addEventListener('click', event => {
+      if (ul.dataset.wasDragged === '1') { ul.dataset.wasDragged = '0'; return; }
+      loadTrack(track, true, true);
+    });
     li.append(btn);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'queue-remove';
+    remove.title = 'นำออกจากคิว';
+    remove.setAttribute('aria-label', 'นำ ' + (track.title || 'เพลง') + ' ออกจากคิว');
+    remove.innerHTML = '<i data-lucide="x"></i>';
+    remove.addEventListener('click', () => removeTrack(track.id));
+    li.append(remove);
     ul.append(li);
   });
+
+  installQueueDrag(ul);
+  if (window.lucide) lucide.createIcons();
 }
 
+function installQueueDrag(ul){
+  if (ul.dataset.dragReady === '1') return;
+  ul.dataset.dragReady = '1';
+  let dragged = null;
+  let pointerId = null;
+  let startY = 0;
+  let didMove = false;
+
+  const getItem = node => node?.closest?.('li[data-track-id]');
+  const clearTargets = () => ul.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+
+  ul.addEventListener('dragstart', event => {
+    const item = getItem(event.target);
+    if (!item || event.target.closest('.queue-remove')) { event.preventDefault(); return; }
+    dragged = item;
+    didMove = false;
+    item.classList.add('dragging');
+    ul.classList.add('drag-active');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', item.dataset.trackId);
+  });
+  ul.addEventListener('dragover', event => {
+    if (!dragged) return;
+    event.preventDefault();
+    const target = getItem(event.target);
+    clearTargets();
+    if (target && target !== dragged) target.classList.add('drag-over');
+  });
+  ul.addEventListener('drop', event => {
+    if (!dragged) return;
+    event.preventDefault();
+    const target = getItem(event.target);
+    if (target && target !== dragged) {
+      const rect = target.getBoundingClientRect();
+      const after = event.clientY > rect.top + rect.height / 2;
+      reorderUpcomingTrack(dragged.dataset.trackId, target.dataset.trackId, after);
+      didMove = true;
+    }
+    ul.dataset.wasDragged = didMove ? '1' : '0';
+    dragged = null;
+    clearTargets();
+    ul.classList.remove('drag-active');
+  });
+  ul.addEventListener('dragend', () => {
+    if (dragged) dragged.classList.remove('dragging');
+    dragged = null;
+    clearTargets();
+    ul.classList.remove('drag-active');
+  });
+
+  // Pointer-based fallback enables touch drag on iOS Safari.
+  ul.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' || event.target.closest('.queue-remove')) return;
+    const item = getItem(event.target);
+    if (!item) return;
+    dragged = item;
+    pointerId = event.pointerId;
+    startY = event.clientY;
+    didMove = false;
+  });
+  ul.addEventListener('pointermove', event => {
+    if (!dragged || pointerId !== event.pointerId) return;
+    if (!didMove && Math.abs(event.clientY - startY) < 8) return;
+    didMove = true;
+    ul.classList.add('drag-active');
+    dragged.classList.add('dragging');
+    const candidates = [...ul.querySelectorAll('li[data-track-id]')].filter(el => el !== dragged);
+    const target = candidates.find(el => {
+      const r = el.getBoundingClientRect();
+      return event.clientY >= r.top && event.clientY <= r.bottom;
+    });
+    clearTargets();
+    if (target) {
+      target.classList.add('drag-over');
+      const rect = target.getBoundingClientRect();
+      const insertAfter = event.clientY > rect.top + rect.height / 2;
+      ul.insertBefore(dragged, insertAfter ? target.nextSibling : target);
+    }
+  });
+  const finishPointerDrag = event => {
+    if (!dragged || pointerId !== event.pointerId) return;
+    const id = dragged.dataset.trackId;
+    const orderedIds = [...ul.querySelectorAll('li[data-track-id]')].map(el => el.dataset.trackId);
+    dragged.classList.remove('dragging');
+    clearTargets();
+    ul.classList.remove('drag-active');
+    if (didMove) {
+      ul.dataset.wasDragged = '1';
+      // Reconcile playlist/shuffle order to the order visible in the queue.
+      const ids = orderedIds.filter(x => x !== id);
+      const newPosition = orderedIds.indexOf(id);
+      const nextId = orderedIds[newPosition + 1];
+      const prevId = orderedIds[newPosition - 1];
+      if (nextId) reorderUpcomingTrack(id, nextId, false);
+      else if (prevId) reorderUpcomingTrack(id, prevId, true);
+      else refreshBig();
+    }
+    dragged = null;
+    pointerId = null;
+  };
+  ul.addEventListener('pointerup', finishPointerDrag);
+  ul.addEventListener('pointercancel', finishPointerDrag);
+}
 
 /* ---------- Language switch: Thai, English, Japanese ---------- */
 const I18N = {
@@ -3142,12 +4344,13 @@ const I18N = {
 
 let lang = 'th';
 function T(th){
-  const dict = lang !== 'th' ? I18N[lang] : null;
+  const dict = lang === 'th' ? null : (lang === 'ja' ? {...I18N.en, ...I18N.ja} : I18N.en);
   return (dict && dict[th]) || th;
 }
+window.CAXPTAN_RELEASE_I18N = {"Version history": ["ประวัติเวอร์ชัน", "バージョン履歴"], "CAXPTAN PLAYER · Release notes": ["CAXPTAN PLAYER · บันทึกการอัปเดต", "CAXPTAN PLAYER · 更新履歴"], "Added optional persistent PROFILE SOUND PRESET memory.": ["เพิ่มตัวเลือกจดจำ PROFILE SOUND PRESET และค่าที่ปรับไว้", "PROFILE SOUND PRESETと調整値の保存機能を追加"], "Improved live pitch updates and Safari compatibility.": ["ปรับการเปลี่ยน Pitch แบบเรียลไทม์และเพิ่มความเข้ากันได้กับ Safari", "リアルタイムのピッチ変更とSafari対応を改善"], "Added smooth artwork and ambient-background transitions.": ["เพิ่มแอนิเมชันเปลี่ยนปกเพลงและพื้นหลังแบบค่อย ๆ เฟด", "ジャケット画像と背景のクロスフェードを追加"], "Reduced unnecessary visualizer work in background tabs.": ["ลดภาระการประมวลผล Visualizer เมื่อเปิดแท็บไว้เบื้องหลัง", "バックグラウンドタブでのビジュアライザー処理を軽減"], "Improved Thai, English and Japanese translation handling.": ["ปรับปรุงระบบแปลภาษาไทย อังกฤษ และญี่ปุ่น", "タイ語・英語・日本語の翻訳処理を改善"], "Updated the volume control to the EQ-style pill slider.": ["ปรับแถบ Volume ให้มีรูปแบบเดียวกับแถบ EQ", "音量スライダーをEQと同じピル型デザインに変更"], "Refined minimal playback icons.": ["ปรับไอคอนควบคุมการเล่นให้เรียบง่ายขึ้น", "再生コントロールのアイコンを調整"], "Introduced minimal Apple Music-inspired playback icons.": ["เพิ่มไอคอนควบคุมการเล่นสไตล์เรียบง่าย", "Apple Music風のシンプルな再生アイコンを追加"], "Added Save Profile, shareable parameter codes and custom sound presets.": ["เพิ่ม Save Profile รหัสแชร์ค่าพารามิเตอร์ และ Preset เสียงแบบกำหนดเอง", "プロファイル保存・共有コード・カスタムサウンドプリセットを追加"], "Refined Dark Mode Liquid Glass and profile import.": ["ปรับปรุง Liquid Glass ใน Dark Mode และระบบนำเข้าโปรไฟล์", "ダークモードのLiquid Glassとプロファイル読み込みを改善"], "Added drag-and-drop queue reordering and expanded-player refinements.": ["เพิ่มการลากจัดลำดับคิวเพลง และปรับปรุงหน้า Player แบบขยาย", "ドラッグによる再生キュー並べ替えと拡大プレーヤーを改善"], "Extended the expanded-player background crossfade to two seconds.": ["ขยายเวลาเฟดพื้นหลังใน Player แบบเต็มจอเป็น 2 วินาที", "拡大プレーヤーの背景クロスフェードを2秒に延長"], "Slowed album-art transitions for smoother track changes.": ["ลดความเร็วแอนิเมชันปกเพลงให้เปลี่ยนเพลงนุ่มนวลขึ้น", "曲切り替え時のジャケットアニメーションをゆっくりに調整"], "Connected the expanded-player Shuffle control to playlist shuffle.": ["เชื่อมปุ่มสุ่มเพลงใน Player แบบเต็มจอเข้ากับ Playlist แล้ว", "拡大プレーヤーのシャッフルボタンをプレイリストに接続"], "Added audio-format quality details below the volume control.": ["เพิ่มรายละเอียดคุณภาพไฟล์เสียงใต้แถบ Volume", "音量スライダーの下に音源品質の詳細を追加"], "Localized release notes in Thai, English and Japanese.": ["แปลบันทึกการอัปเดตตามภาษาที่เลือก ทั้งไทย อังกฤษ และญี่ปุ่น", "更新履歴をタイ語・英語・日本語に対応"], "สุ่ม": ["Shuffle", "シャッフル"], "คิวถัดไป": ["Up next", "次の曲"], "ถัดไป: —": ["Next: —", "次: —"], "ไม่มีเพลงถัดไป": ["No next track", "次の曲はありません"], "เครื่องเล่น": ["Player", "プレーヤー"], "คุณภาพไฟล์เสียง": ["Audio quality", "音質"], "จำเพลงที่อัปโหลด": ["Remember uploaded songs", "アップロードした曲を記憶"], "กู้คืนไฟล์เพลงและ Playlist แล้ว": ["Music files and playlist restored", "音楽ファイルとプレイリストを復元しました"], "ลดเสียง": ["Volume down", "音量を下げる"], "เพิ่มเสียง": ["Volume up", "音量を上げる"], "เล่นเพลงก่อนหน้า": ["Previous track", "前の曲"], "เพลงถัดไป": ["Next track", "次の曲"], "สุ่มลำดับเพลง": ["Shuffle playlist", "プレイリストをシャッフル"], "เล่นเพลงเดิมซ้ำ": ["Repeat track", "曲をリピート"], "เริ่มเพลงใหม่": ["Restart track", "曲を最初から再生"], "ไปท้ายเพลง": ["Next track", "次の曲"], "Added synchronized volume control to the expanded player.": ["เพิ่มแถบปรับ Volume ใน Player ใหญ่ และซิงก์กับหน้าหลัก", "拡大プレーヤーに音量調整を追加し、メイン画面と同期"], "Made Shuffle control more visible and removed duplicate click handling.": ["ทำปุ่มสุ่มเพลงให้เห็นชัดขึ้น และแก้การผูกคำสั่งซ้ำ", "シャッフルボタンを見やすくし、重複イベントを修正"], "Improved language consistency for dynamic labels and accessibility text.": ["ปรับการแปลข้อความที่สร้างขึ้นระหว่างใช้งานและข้อความกำกับปุ่ม", "動的ラベルとアクセシビリティテキストの翻訳を改善"]};
 function applyLanguage(next){
   lang = next;
-  const dict = next !== 'th' ? I18N[next] : null;
+  const dict = next !== 'th' ? (next === 'ja' ? {...I18N.en, ...I18N.ja} : I18N.en) : null;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -3156,11 +4359,41 @@ function applyLanguage(next){
     if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') return;
     if (n._th === undefined) n._th = n.nodeValue;
     const key = n._th.trim();
-    const translated = dict && dict[key] ? dict[key] : (next === 'ja' && I18N.en[key] ? I18N.en[key] : null);
+    const releaseMap = window.CAXPTAN_RELEASE_I18N || {};
+    const translated = next === 'th' ? (releaseMap[key] ? releaseMap[key][0] : null) : ((dict && dict[key]) || (releaseMap[key] ? releaseMap[key][next==='ja'?1:0] : null));
     n.nodeValue = translated ? n._th.replace(key, translated) : n._th;
   });
+  document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => {
+    ['placeholder','aria-label','title'].forEach(attr => {
+      const saved = 'data-i18n-' + attr;
+      if (!el.hasAttribute(saved)) el.setAttribute(saved, el.getAttribute(attr) || '');
+      const original = el.getAttribute(saved);
+      const map = window.CAXPTAN_RELEASE_I18N || {};
+      const translated = next === 'th' ? (map[original] ? map[original][0] : original) :
+        ((dict && dict[original]) || (map[original] ? map[original][next==='ja'?1:0] : original));
+      el.setAttribute(attr, translated);
+    });
+  });
+  const ql = $('audio-quality-label');
+  if (ql) ql.textContent = next === 'th' ? 'คุณภาพไฟล์เสียง' : next === 'ja' ? '音質' : 'Audio quality';
+  const rt = $('remember-preset-title'), rc = $('remember-preset-copy');
+  if (rt) rt.textContent = next === 'th' ? 'จำค่าโปรไฟล์เสียง' : next === 'ja' ? 'サウンドプリセットを記憶' : 'Remember sound preset';
+  if (rc) rc.textContent = next === 'th' ? 'เมื่อเปิดเว็บครั้งถัดไป ให้คืนค่า PROFILE SOUND PRESET และค่าที่ปรับไว้' : next === 'ja' ? '次回アクセス時にPROFILE SOUND PRESETと調整値を復元します。' : 'Restore your PROFILE SOUND PRESET and adjusted values when you reopen CAXPTAN PLAYER.';
   $('playlist-search').placeholder = dict ? (dict['ค้นหาเพลง'] || 'Search songs') : 'ค้นหาเพลง';
   ['th','en','ja'].forEach(code => $('lang-' + code).setAttribute('aria-pressed', String(code === next)));
+
+  if (!window.__caxptanLanguageObserver) {
+    window.__caxptanLanguageObserver=new MutationObserver(records=>{
+      const active=lang;if(active==='th')return;
+      const dictNow=active==='ja'?{...I18N.en,...I18N.ja}:I18N.en,map=window.CAXPTAN_RELEASE_I18N||{};
+      records.forEach(r=>r.addedNodes.forEach(node=>{
+        const translate=t=>{const key=t.nodeValue.trim(),v=dictNow[key]||(map[key]&&map[key][active==='ja'?1:0]);if(v)t.nodeValue=t.nodeValue.replace(key,v);};
+        if(node.nodeType===Node.TEXT_NODE)translate(node);
+        else if(node.nodeType===Node.ELEMENT_NODE){const w=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);while(w.nextNode())translate(w.currentNode);}
+      }));
+    });
+    window.__caxptanLanguageObserver.observe(document.body,{childList:true,subtree:true});
+  }
   document.documentElement.lang = next;
   try { localStorage.setItem('cabin-lang', next); } catch {}
   refreshBig();
@@ -3174,6 +4407,183 @@ if (savedLang !== 'th') applyLanguage(savedLang);
 
 updateSound();
 refresh();
+
+/* ---------- Version history dialog ---------- */
+(() => {
+  const trigger = document.getElementById('version-history-btn');
+  const backdrop = document.getElementById('version-history-dialog');
+  const close = document.getElementById('version-history-close');
+  if (!trigger || !backdrop || !close) return;
+  let previousFocus = null;
+  const openHistory = () => { previousFocus = document.activeElement; backdrop.hidden = false; close.focus(); };
+  const closeHistory = () => { backdrop.hidden = true; if (previousFocus && previousFocus.focus) previousFocus.focus(); };
+  trigger.addEventListener('click', openHistory);
+  close.addEventListener('click', closeHistory);
+  backdrop.addEventListener('click', event => { if (event.target === backdrop) closeHistory(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !backdrop.hidden) closeHistory(); });
+})();
+
+
+/* ---------- Sound profile save / share / import ---------- */
+(() => {
+  const modal = $('profile-modal');
+  if (!modal) return;
+  const profileStoreKey = 'caxptan-sound-profiles-v1';
+  const readProfiles = () => { try { return JSON.parse(localStorage.getItem(profileStoreKey) || '[]'); } catch { return []; } };
+  const writeProfiles = list => { try { localStorage.setItem(profileStoreKey, JSON.stringify(list)); return true; } catch { return false; } };
+  const allParameterIds = [...new Set([...numericIds, ...Object.keys(defaults)])];
+  const capture = () => {
+    const values = {};
+    for (const id of allParameterIds) {
+      const el = $(id);
+      if (el) values[id] = el.type === 'checkbox' ? el.checked : el.value;
+    }
+    return values;
+  };
+  const makeCode = (name, values) => {
+    const payload = {app:'CAXPTAN',format:1,name,values};
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    let binary = '';
+    bytes.forEach(byte => binary += String.fromCharCode(byte));
+    return 'CAXPTAN1-' + btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  };
+  const parseCode = code => {
+    const clean = String(code || '').trim();
+    if (!clean.startsWith('CAXPTAN1-')) throw new Error('ไม่พบรูปแบบรหัส CAXPTAN PROFILE');
+    const base = clean.slice(9).replace(/-/g,'+').replace(/_/g,'/');
+    const binary = atob(base + '='.repeat((4-base.length%4)%4));
+    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    if (data.app !== 'CAXPTAN' || data.format !== 1 || !data.values || typeof data.values !== 'object') throw new Error('รหัสโปรไฟล์ไม่ถูกต้อง');
+    const valid = {};
+    for (const id of allParameterIds) {
+      if (!(id in data.values) || !$(id)) continue;
+      const el = $(id), value = data.values[id];
+      if (el.type === 'checkbox') valid[id] = !!value;
+      else if (el.tagName === 'SELECT') {
+        if ([...el.options].some(o => o.value === String(value))) valid[id] = String(value);
+      } else {
+        const n = Number(value);
+        if (Number.isFinite(n)) valid[id] = String(Math.max(Number(el.min || -Infinity),Math.min(Number(el.max || Infinity),n)));
+      }
+    }
+    if (!Object.keys(valid).length) throw new Error('ไม่พบพารามิเตอร์ที่รองรับในรหัสนี้');
+    return {name:String(data.name || 'Imported Profile').slice(0,32),values:valid};
+  };
+  const renderSummary = values => {
+    const list = $('profile-parameter-list');
+    list.replaceChildren();
+    const entries = Object.entries(values);
+    $('profile-param-count').textContent = entries.length + ' ค่า';
+    for (const [id,value] of entries) {
+      const row = document.createElement('div'); row.className='profile-param';
+      const name = document.createElement('span'); name.textContent = id;
+      const val = document.createElement('strong'); val.textContent = typeof value === 'boolean' ? (value?'ON':'OFF') : value;
+      row.append(name,val); list.append(row);
+    }
+  };
+  const refreshPresetChips = () => {
+    const root = $('custom-profile-chips'); root.replaceChildren();
+    readProfiles().filter(p => p.destination === 'preset').forEach(profile => {
+      const wrap=document.createElement('span');wrap.className='saved-profile-chip';
+      const use=document.createElement('button');use.type='button';use.className='chip saved-profile-use';
+      use.textContent=profile.name;use.title='ใช้โปรไฟล์ '+profile.name;
+      use.addEventListener('click', () => {
+        applyValues(profile.values); selectPreset('custom'); updateSound();
+        $('preset-status').textContent='กำลังใช้โปรไฟล์ '+profile.name;
+      });
+      const del=document.createElement('button');del.type='button';del.className='saved-profile-delete';
+      del.textContent='×';del.title='ลบโปรไฟล์ '+profile.name;del.setAttribute('aria-label','ลบโปรไฟล์ '+profile.name);
+      del.addEventListener('click',()=>{
+        if(!confirm('ต้องการลบโปรไฟล์ "'+profile.name+'" หรือไม่?'))return;
+        writeProfiles(readProfiles().filter(p=>!(p.name===profile.name&&p.destination==='preset')));
+        refreshPresetChips();setStatus('ลบโปรไฟล์ '+profile.name+' แล้ว');
+      });
+      wrap.append(use,del);root.append(wrap);
+    });
+  };
+  const open = tab => {
+    modal.hidden=false;
+    document.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.profileTab===tab));
+    $('profile-save-pane').hidden=tab!=='save'; $('profile-import-pane').hidden=tab!=='import';
+    if(tab==='save'){renderSummary(capture());syncProfileDestination();}
+    if(window.lucide) lucide.createIcons();
+  };
+  const close = () => { modal.hidden=true; };
+  $('save-profile-open').addEventListener('click',()=>open('save'));
+  $('import-profile-open').addEventListener('click',()=>open('import'));
+  $('profile-modal-close').addEventListener('click',close);
+  modal.addEventListener('click',e=>{if(e.target===modal)close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();});
+  document.querySelectorAll('[data-profile-tab]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.profileTab)));
+  const syncProfileDestination = () => {
+    const destination=document.querySelector('input[name="profile-destination"]:checked').value;
+    const codeMode=destination==='code';
+    $('profile-code-output-wrap').hidden=!codeMode;
+    $('profile-save-confirm').hidden=codeMode;
+    $('profile-save-confirm').textContent='บันทึกโปรไฟล์';
+    if(codeMode){
+      const name=$('profile-name').value.trim()||'My Sound Profile';
+      $('profile-code-output').value=makeCode(name,capture());
+    }
+  };
+  document.querySelectorAll('input[name="profile-destination"]').forEach(r=>r.addEventListener('change',syncProfileDestination));
+  $('profile-name').addEventListener('input',()=>{
+    if(document.querySelector('input[name="profile-destination"]:checked').value==='code')
+      $('profile-code-output').value=makeCode($('profile-name').value.trim()||'My Sound Profile',capture());
+  });
+  $('profile-save-confirm').addEventListener('click',()=>{
+    const name=$('profile-name').value.trim()||'My Sound Profile';
+    const values=capture();
+    const destination=document.querySelector('input[name="profile-destination"]:checked').value;
+    if(destination==='code'){
+      $('profile-code-output').value=makeCode(name,values);
+      $('profile-code-output-wrap').hidden=false;
+      $('profile-message').textContent='';
+      return;
+    }
+    const profiles=readProfiles().filter(p=>p.name!==name);
+    profiles.push({name,values,destination:'preset',updatedAt:new Date().toISOString()});
+    if(!writeProfiles(profiles)){setStatus('บันทึกโปรไฟล์ไม่สำเร็จ · พื้นที่จัดเก็บเต็ม',true);return;}
+    refreshPresetChips(); setStatus('บันทึกโปรไฟล์ '+name+' แล้ว');
+    close();
+  });
+  $('profile-copy-code').addEventListener('click',async()=>{
+    const code=$('profile-code-output').value;
+    try{await navigator.clipboard.writeText(code);setStatus('คัดลอกรหัสโปรไฟล์แล้ว');}
+    catch{$('profile-code-output').focus();$('profile-code-output').select();setStatus('เลือกข้อความแล้ว กด Copy เพื่อคัดลอก');}
+  });
+  $('profile-import-confirm').addEventListener('click',()=>{
+    try{
+      const parsed=parseCode($('profile-code-input').value);
+      const name=$('profile-import-name').value.trim()||parsed.name;
+      const profiles=readProfiles().filter(p=>p.name!==name);
+      profiles.push({name,values:parsed.values,destination:'preset',updatedAt:new Date().toISOString()});
+      if(!writeProfiles(profiles))throw new Error('พื้นที่จัดเก็บไม่เพียงพอ');
+      refreshPresetChips();
+      applyValues(parsed.values);selectPreset('custom');updateSound();
+      $('profile-message').textContent='นำเข้าและใช้โปรไฟล์ '+name+' สำเร็จ';
+      setStatus('นำเข้าโปรไฟล์ '+name+' แล้ว');
+    }catch(error){$('profile-message').textContent=error.message||'ไม่สามารถนำเข้ารหัสนี้ได้';}
+  });
+  refreshPresetChips();
+})();
+
+
+  // Volume +/- controls use the same 1% step and native input pipeline.
+  (() => {
+    const slider = document.getElementById('volume');
+    const down = document.getElementById('volume-down');
+    const up = document.getElementById('volume-up');
+    if (!slider || !down || !up) return;
+    const update = delta => {
+      slider.value = String(Math.max(Number(slider.min), Math.min(Number(slider.max), Number(slider.value) + delta)));
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    down.addEventListener('click', () => update(-1));
+    up.addEventListener('click', () => update(1));
+  })();
 </script>
 </body>
 </html>
