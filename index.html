@@ -2688,9 +2688,7 @@ async function loadTrack(track, autoplay = false, rememberCurrent = true){
     currentFile = null; dataFallbackTried = false; fileUrl = null;
     showExternalTrack(track, autoplay);
     syncTrackDetails(track); renderPlaylist();
-    setStatus(track.type === 'youtube'
-      ? 'เล่นผ่าน YouTube Embed · EQ และ Soundstage ใช้กับสตรีมนี้ไม่ได้'
-      : 'เล่นผ่าน Spotify Embed · ควบคุมการเล่นจากกรอบ Spotify · EQ ใช้ไม่ได้');
+    if (track.type === 'spotify') setStatus('เล่นผ่าน Spotify Embed · ควบคุมการเล่นจากกรอบ Spotify · EQ ใช้ไม่ได้');
     refresh(); return;
   }
   hideYouTube();
