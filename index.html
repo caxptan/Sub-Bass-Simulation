@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CAXPTAN PLAYER v3.1.4 | EQUALIZER SUB-BASS</title>
+<title>CAXPTAN PLAYER v3.1.20 | EQUALIZER SUB-BASS</title>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 <style>
   :root{
@@ -48,7 +48,8 @@
   .big-meta strong{display:block;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .big-meta small{display:block;font-size:14px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .big-progress{width:100%;display:grid;gap:6px}
-  .big-progress .bar{background:rgba(255,255,255,.25)}
+  .big-progress .bar{background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .big-progress .bar .bar-fill{background:rgba(255,255,255,.58)}
   .big-progress .time-row{color:rgba(255,255,255,.7)}
   .big-controls{display:flex;align-items:center;gap:18px}
   .big-player .icon-btn{color:#fff}
@@ -124,6 +125,15 @@
   .playlist-track-text small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .playlist-remove{display:grid;place-items:center;flex:none;width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:17px;line-height:1}
   .playlist-remove:hover{background:var(--line);color:var(--text)}
+
+  .playlist-item{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .playlist-item:active{cursor:grabbing}
+  .playlist-item.dragging{opacity:.35;border:1px dashed var(--accent)}
+  .playlist-item.drag-over{border-color:var(--accent);background:var(--accent-soft)}
+  .clear-playlist-btn{color:var(--error)}
+  .clear-playlist-btn:hover:not(:disabled){border-color:var(--error);background:color-mix(in srgb,var(--error) 10%,transparent)}
+  .head-actions{position:relative;display:flex;align-items:center;gap:8px}
+
 
   /* Now playing */
   .now{display:grid;gap:16px}
@@ -989,7 +999,6 @@
     box-shadow:0 5px 18px rgba(0,0,0,.18)!important;
   }
 
-
   /* v3.0.2 — Liquid Glass profile modal */
   .profile-modal{
     background:rgba(3,8,16,.34)!important;
@@ -1169,6 +1178,45 @@
   .music-cache-setting small{font-size:13px!important;line-height:1.55}
   .music-cache-status{font-size:12px!important;line-height:1.5}
   .eq-head h2{font-size:clamp(18px,1.5vw,22px);line-height:1.35}
+
+  /* Beta 3.1.20: draggable expanded-player seek bar and translucent white volume fill */
+  .track-title-line{display:flex;align-items:center;gap:12px;min-width:0}
+  .track-title-line #track-name{min-width:0;flex:1}
+  .main-viz{display:flex;align-items:center;justify-content:center;gap:2px;flex:none;width:25px;height:22px;opacity:.95}
+  .main-viz .frequency-bar{display:block;width:2px;height:2px;min-height:2px;border-radius:2px;background:var(--wave);opacity:1;transition:height .08s linear}
+  .main-viz .frequency-bar:nth-child(1){background:#527fae}
+  .main-viz .frequency-bar:nth-child(2){background:#6095c7}
+  .main-viz .frequency-bar:nth-child(3){background:#70a9dc}
+  .main-viz .frequency-bar:nth-child(4){background:#80baf0}
+  .main-viz .frequency-bar:nth-child(5){background:#91c9f4}
+  .main-viz .frequency-bar:nth-child(6){background:#a6d7f8}
+  .transport{justify-content:center;gap:18px}
+  .transport .icon-btn[aria-pressed="true"]{color:var(--accent)}
+  .volume-pill input[type="range"],.big-volume .volume-pill input[type="range"]{
+    -webkit-appearance:none;appearance:none;touch-action:pan-y;pointer-events:auto;
+    position:absolute;inset:0;z-index:3;width:100%;height:34px;margin:0;
+    opacity:1;cursor:pointer
+  }
+  .volume-pill .pill-step,.big-volume .pill-step{z-index:4;touch-action:manipulation}
+  .volume-pill,.big-volume .volume-pill{isolation:isolate;touch-action:pan-y}
+  @media(max-width:600px){
+    .float{border-radius:26px!important;padding:12px 16px!important}
+    .float::before{border-radius:26px!important}
+    .track-title-line{gap:8px}
+    .main-viz{width:23px;height:20px;gap:1.5px}
+    .main-viz span{width:2px}
+  }
+
+
+  /* v3.1.16 — expanded player volume uses a translucent white glass treatment */
+  .big-volume .volume-pill input[type="range"]::-webkit-slider-runnable-track{
+    background:linear-gradient(to right,rgba(255,255,255,.34) var(--fill,100%),rgba(255,255,255,.07) var(--fill,100%))!important;
+    border:1px solid rgba(255,255,255,.10)
+  }
+  .big-volume .volume-pill input[type="range"]::-moz-range-track{background:rgba(255,255,255,.07)!important}
+  .big-volume .volume-pill input[type="range"]::-moz-range-progress{background:rgba(255,255,255,.34)!important}
+  .big-volume .pill-step{color:rgba(255,255,255,.94)!important}
+
 </style>
 </head>
 <body>
@@ -1179,17 +1227,11 @@
       <div><h2 id="release-title">Version history</h2><p>CAXPTAN PLAYER · Release notes</p></div>
       <button id="version-history-close" class="release-close" type="button" aria-label="Close">×</button>
     </div>
-    <ol class="release-list">
-<li class="release-item current"><div class="release-version">Beta 3.1.11 <span class="release-tag">CURRENT</span><span class="release-date">18 Dec 2026</span></div><ul><li>Fixed collapsed EQ height, normalized settings typography, and added playback resume; restored the compact shuffle icon in the expanded player; the floating player retains its shuffle control.</li><li>Matched expanded-player volume styling to the main EQ pill slider.</li><li>Removed the fixed EQ version label and added a collapsible EQ section.</li></ul></li>
-<li class="release-item current"><div class="release-version">Beta 3.1.11 <span class="release-tag">CURRENT</span><span class="release-date">18 Dec 2026</span></div><ul><li>Added synchronized volume control to the expanded player.</li><li>Made Shuffle control more visible and removed duplicate click handling.</li><li>Improved language consistency for dynamic labels and accessibility text.</li></ul></li>
-<li class="release-item current"><div class="release-version">Beta 3.1.9<span class="release-date">18 Dec 2026</span></div><ul>
-<li>Extended the expanded-player background crossfade to two seconds.</li><li>Slowed album-art transitions for smoother track changes.</li><li>Connected the expanded-player Shuffle control to playlist shuffle.</li><li>Added audio-format quality details below the volume control.</li><li>Localized release notes in Thai, English and Japanese.</li>
-</ul></li>
-<li class="release-item"><div class="release-version">Beta 3.1.7 <span class="release-date">18 Dec 2026</span></div><ul><li>Added optional persistent PROFILE SOUND PRESET memory.</li><li>Improved live pitch updates and Safari compatibility.</li><li>Added artwork and ambient-background transitions.</li><li>Reduced unnecessary visualizer work in background tabs.</li><li>Improved Thai, English and Japanese translation handling.</li></ul></li>
-<li class="release-item"><div class="release-version">Beta 3.1.6 <span class="release-date">18 Dec 2026</span></div><ul><li>Updated the volume control to the EQ-style pill slider.</li><li>Refined minimal playback icons.</li></ul></li>
-<li class="release-item"><div class="release-version">Beta 3.1.4 <span class="release-date">18 Dec 2026</span></div><ul><li>Added Save Profile, shareable parameter codes and custom sound presets.</li><li>Refined Dark Mode Liquid Glass and profile import.</li></ul></li>
-<li class="release-item"><div class="release-version">Beta 2.9.0 <span class="release-date">18 Dec 2026</span></div><ul><li>Added drag-and-drop queue reordering and expanded-player refinements.</li></ul></li>
-</ol>
+    <ol class="release-list"><li class="release-item current"><div class="release-version">Beta 3.1.20 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Removed the RAM Monitor because browser JavaScript Heap does not represent total tab memory.</li><li>Added Clear Playlist and drag-to-reorder for the main playlist.</li></ul></li>
+<li class="release-item current"><div class="release-version">Beta 3.1.20 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Fixed expanded-player volume dragging across the full slider track.</li>
+<li class="release-item current"><div class="release-version">Beta 3.1.20 <span class="release-date">19 Dec 2026</span></div><ul><li>Fixed drag-to-seek in the expanded player, including touch dragging.</li>
+<li class="release-item current"><div class="release-version">Beta 3.1.15<span class="release-date">18 Dec 2026</span></div><ul><li>Fixed collapsed EQ height, normalized settings typography, and added playback resume; restored the compact shuffle icon in the expanded player; the floating player retains its shuffle control.</li>
+<li class="release-item current"><div class="release-version">Beta 3.1.15<span class="release-date">18 Dec 2026</span></div><ul><li>Added synchronized volume control to the expanded player.</li></ol>
   </section>
 </div>
 
@@ -1198,7 +1240,7 @@
   <header class="app-head">
     <div>
       <h1>CAXPTAN PLAYER</h1>
-      <p><span class="version-line">Bass, sub-bass & soundstage tuning · </span><button id="version-history-btn" class="version-history-btn" type="button" aria-haspopup="dialog" aria-controls="version-history-dialog">Beta 3.1.10</button></p>
+      <p><span class="version-line">Bass, sub-bass & soundstage tuning · </span><button id="version-history-btn" class="version-history-btn" type="button" aria-haspopup="dialog" aria-controls="version-history-dialog">Beta 3.1.20</button></p>
     </div>
 <div class="head-actions">
       <button id="settings-btn" class="settings-btn" type="button" aria-label="การตั้งค่า" aria-expanded="false" aria-controls="settings-panel"><i data-lucide="settings"></i></button>
@@ -1269,7 +1311,10 @@
           <span id="main-cover-placeholder" class="cover-ph"><i data-lucide="music-2"></i></span>
           <img id="main-cover" class="cover" alt="ปกเพลง" hidden>
           <div class="track-text">
-            <strong id="track-name">ยังไม่ได้เลือกเพลง</strong>
+            <div class="track-title-line">
+              <strong id="track-name">ยังไม่ได้เลือกเพลง</strong>
+              <div id="main-viz" class="main-viz" aria-hidden="true"><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span></div>
+            </div>
             <small id="track-artist">ไม่ทราบศิลปิน</small>
           </div>
         </div>
@@ -1285,6 +1330,7 @@
           <button id="previous-btn" class="icon-btn" type="button" aria-label="เพลงก่อนหน้า" title="เพลงก่อนหน้า" disabled><i data-lucide="skip-back"></i></button>
           <button id="toggle-btn" class="play-btn" type="button" aria-label="เล่นเพลง" disabled><i data-lucide="play"></i></button>
           <button id="next-btn" class="icon-btn" type="button" aria-label="เพลงถัดไป" title="เพลงถัดไป" disabled><i data-lucide="skip-forward"></i></button>
+          <button id="main-shuffle" class="icon-btn" type="button" aria-label="สุ่มลำดับเพลง" title="สุ่มลำดับเพลง" aria-pressed="false" disabled><i data-lucide="shuffle"></i></button>
         </div>
         <div class="volume">
           <i data-lucide="volume-2"></i>
@@ -1333,6 +1379,7 @@
             <strong style="font-size:13px">Playlist</strong>
             <div style="display:flex;align-items:center;gap:10px">
               <span id="playlist-count" class="playlist-count">0 เพลง</span>
+              <button id="clear-playlist-btn" class="shuffle-btn clear-playlist-btn" type="button" aria-label="ลบเพลงทั้งหมด" title="ลบเพลงทั้งหมด" disabled><i data-lucide="trash-2"></i></button>
               <button id="shuffle-btn" class="shuffle-btn" type="button" aria-pressed="false" aria-label="สุ่มลำดับเพลง" title="สุ่มลำดับเพลง"><i data-lucide="shuffle"></i></button>
             </div>
           </div>
@@ -1769,7 +1816,8 @@ const SPECTRUM_RELEASE_SECONDS = .095;
 const SPECTRUM_PEAK_BLEND = .45;
 const frequencyBars = [...document.querySelectorAll('#frequency-island .frequency-bar')];
 const bigBars = [...document.querySelectorAll('#big-viz .frequency-bar')];
-const allWaveformBars = [...frequencyBars, ...bigBars];
+const mainBars = [...document.querySelectorAll('#main-viz .frequency-bar')];
+const allWaveformBars = [...frequencyBars, ...bigBars, ...mainBars];
 const barBaseTitles = frequencyBars.map(bar => bar.title);
 const bandEnvelope = new Float32Array(frequencyRanges.length);
 let lastSpectrumTime = 0;
@@ -1841,6 +1889,7 @@ function updateFrequencyBars(){
     if (bandEnvelope[index] < .005) bandEnvelope[index] = 0;
     frequencyBars[index].style.height = (2 + bandEnvelope[index] * 18).toFixed(1) + 'px';
     if (bigBars[index]) bigBars[index].style.height = (3 + bandEnvelope[index] * 24).toFixed(1) + 'px';
+    if (mainBars[index]) mainBars[index].style.height = (3 + bandEnvelope[index] * 24).toFixed(1) + 'px';
   });
 }
 
@@ -1948,7 +1997,6 @@ function updateCoverPalette(image, url, token){
       .filter(c => c !== primary && distance(c, primary) > 38)
       .sort((a,b) => (b.n * (0.25 + b.s) * distance(b,primary)) -
                      (a.n * (0.25 + a.s) * distance(a,primary)))[0] || primary;
-
     const [left, right] = [primary, secondary].sort((a,b) => a.h-b.h);
     const palette = frequencyBars.map((_, index) => {
       const t = frequencyBars.length <= 1 ? 0 : index / (frequencyBars.length - 1);
@@ -1964,6 +2012,11 @@ function updateCoverPalette(image, url, token){
       bar.title = barBaseTitles[index] + ' · สีจากปกเพลง';
     });
     bigBars.forEach((bar, index) => {
+      bar.style.backgroundColor = palette[index];
+      bar.title = (barBaseTitles[index] || '') + ' · สีจากปกเพลง';
+    });
+    // Keep the main player's waveform in the exact same album-art palette as the popup.
+    mainBars.forEach((bar, index) => {
       bar.style.backgroundColor = palette[index];
       bar.title = (barBaseTitles[index] || '') + ' · สีจากปกเพลง';
     });
@@ -2440,6 +2493,7 @@ function renderPlaylist(){
   const pending = playlist.some(t => t.file && t.duration === undefined);
   const totalText = knownSeconds > 0 ? formatTotal(knownSeconds) : '';
   $('playlist-count').textContent = playlist.length + ' เพลง' + (totalText ? ' · ' + totalText + (pending ? ' (กำลังคำนวณ)' : '') : '');
+  const clearButton = $('clear-playlist-btn'); if (clearButton) clearButton.disabled = playlist.length === 0;
   if (!playlist.length) {
     const empty = document.createElement('li');
     empty.className = 'playlist-empty';
@@ -2454,6 +2508,7 @@ function renderPlaylist(){
     if (query && !((track.title || '') + ' ' + (track.artist || '')).toLowerCase().includes(query)) return;
     const item = document.createElement('li');
     item.className = 'playlist-item' + (index === currentIndex ? ' active' : '');
+    item.draggable = true;
 
     const select = document.createElement('button');
     select.type = 'button';
@@ -2940,8 +2995,7 @@ function restorePlaybackResume(){
   }).catch(error=>{
     resumeRestoreInProgress=false;
     console.warn('Playback resume failed',error);
-  });
-  return true;
+  });  return true;
 }
 audio.addEventListener('timeupdate',schedulePlaybackResumeSave);
 audio.addEventListener('pause',savePlaybackResume);
@@ -3134,6 +3188,92 @@ function removeTrack(trackId){
   refreshBig();
 }
 
+/* Drag-to-reorder the main Playlist; current track identity is preserved. */
+function movePlaylistTrack(fromId, toId, after=false){
+  if (!fromId || !toId || fromId === toId) return;
+  const from = playlist.findIndex(t=>t.id===fromId);
+  const to = playlist.findIndex(t=>t.id===toId);
+  if (from<0 || to<0) return;
+  const currentId = playlist[currentIndex]?.id;
+  const [moved] = playlist.splice(from,1);
+  let insertAt = playlist.findIndex(t=>t.id===toId) + (after ? 1 : 0);
+  playlist.splice(insertAt,0,moved);
+  currentIndex = playlist.findIndex(t=>t.id===currentId);
+  if (shuffleEnabled) rebuildShuffleQueue();
+  renderPlaylist();
+  lastQueueSig='';
+  refreshBig();
+}
+(function installMainPlaylistDrag(){
+  const list=$('playlist-list');
+  let dragged=null, pointerDragId=null, startX=0, startY=0, pointerActive=false;
+  const rowFrom=node=>node?.closest?.('.playlist-item');
+  const clearMarks=()=>list.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+  list.addEventListener('dragstart',e=>{
+    const row=rowFrom(e.target);
+    if(!row)return;
+    dragged=row;row.classList.add('dragging');
+    e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('text/plain',row.querySelector('[data-play-track]')?.dataset.playTrack||'');
+  });
+  list.addEventListener('dragover',e=>{
+    if(!dragged)return;
+    e.preventDefault();
+    const row=rowFrom(e.target);clearMarks();
+    if(row&&row!==dragged)row.classList.add('drag-over');
+  });
+  list.addEventListener('drop',e=>{
+    if(!dragged)return;
+    e.preventDefault();
+    const row=rowFrom(e.target);
+    if(row&&row!==dragged){
+      const fromId=dragged.querySelector('[data-play-track]')?.dataset.playTrack;
+      const toId=row.querySelector('[data-play-track]')?.dataset.playTrack;
+      const rect=row.getBoundingClientRect();
+      movePlaylistTrack(fromId,toId,e.clientY>rect.top+rect.height/2);
+    }
+    dragged=null;clearMarks();
+  });
+  list.addEventListener('dragend',()=>{
+    if(dragged)dragged.classList.remove('dragging');
+    dragged=null;clearMarks();
+  });
+  list.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'||e.target.closest('button'))return;
+    const row=rowFrom(e.target);if(!row)return;
+    pointerDragId=row.querySelector('[data-play-track]')?.dataset.playTrack;
+    startX=e.clientX;startY=e.clientY;pointerActive=false;
+  });
+  list.addEventListener('pointermove',e=>{
+    if(!pointerDragId)return;
+    if(!pointerActive && Math.hypot(e.clientX-startX,e.clientY-startY)>9){
+      pointerActive=true;
+      const row=[...list.children].find(el=>el.querySelector('[data-play-track]')?.dataset.playTrack===pointerDragId);
+      if(row)row.classList.add('dragging');
+    }
+    if(!pointerActive)return;
+    e.preventDefault();
+    const target=document.elementFromPoint(e.clientX,e.clientY);
+    const row=rowFrom(target);clearMarks();
+    if(row)row.classList.add('drag-over');
+  },{passive:false});
+  const finishPointer=e=>{
+    if(!pointerDragId)return;
+    if(pointerActive){
+      const row=rowFrom(document.elementFromPoint(e.clientX,e.clientY));
+      if(row){
+        const toId=row.querySelector('[data-play-track]')?.dataset.playTrack;
+        const rect=row.getBoundingClientRect();
+        movePlaylistTrack(pointerDragId,toId,e.clientY>rect.top+rect.height/2);
+      }
+    }
+    list.querySelectorAll('.dragging').forEach(el=>el.classList.remove('dragging'));
+    clearMarks();pointerDragId=null;pointerActive=false;
+  };
+  list.addEventListener('pointerup',finishPointer);
+  list.addEventListener('pointercancel',finishPointer);
+})();
+
 $('playlist-list').addEventListener('click', event => {
   const removeButton = event.target.closest('[data-remove-track]');
   if (removeButton) {
@@ -3155,6 +3295,54 @@ $('shuffle-btn').addEventListener('click', () => {
   else shuffleQueue = [];
   setStatus(shuffleEnabled ? 'เปิดสุ่มลำดับเพลงใน Playlist' : 'ปิดการสุ่มเพลง');
 });
+
+$('clear-playlist-btn').addEventListener('click', async () => {
+  if (!playlist.length) return;
+  if (!confirm('ต้องการลบเพลงทั้งหมดออกจาก Playlist ใช่ไหม?')) return;
+  ++loadToken;
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  hideYouTube();
+  for (const track of playlist){
+    if (track.url) URL.revokeObjectURL(track.url);
+    if (track.coverUrl) URL.revokeObjectURL(track.coverUrl);
+  }
+  playlist = [];
+  currentIndex = -1;
+  shuffleQueue = [];
+  playbackHistory = [];
+  shuffleEnabled = false;
+  $('shuffle-btn').setAttribute('aria-pressed','false');
+  fileUrl = null;
+  currentFile = null;
+  coverUrl = null;
+  for (const prefix of ['main','float']){
+    $(prefix+'-cover').hidden = true;
+    $(prefix+'-cover').removeAttribute('src');
+    $(prefix+'-cover-placeholder').hidden = false;
+    $(prefix+'-title').textContent = 'ยังไม่ได้เลือกเพลง';
+    $(prefix+'-artist').textContent = 'ไม่ทราบศิลปิน';
+  }
+  $('track-name').textContent = 'ยังไม่ได้เลือกเพลง';
+  $('track-artist').textContent = 'ไม่ทราบศิลปิน';
+  resetCoverPalette();
+  resetSpectrumState();
+  try{
+    const db = await openMusicCacheDB();
+    await new Promise((resolve,reject)=>{
+      const tx = db.transaction(MUSIC_CACHE_STORE,'readwrite');
+      tx.objectStore(MUSIC_CACHE_STORE).delete('latest');
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+    });
+    db.close();
+  }catch(error){console.warn('Could not clear cached playlist',error);}
+  renderPlaylist();
+  refresh();
+  refreshBig();
+  setStatus('ลบเพลงทั้งหมดออกจาก Playlist แล้ว');
+});
+
 
 /* ---------- Transport ---------- */
 let graphState = 'idle'; // 'idle' | 'ready' | 'failed'
@@ -3593,6 +3781,8 @@ function refreshBig(){
   $('big-bar').setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
   $('big-repeat').setAttribute('aria-pressed', String(audio.loop));
   $('big-shuffle').setAttribute('aria-pressed', String(shuffleEnabled));
+  $('main-shuffle').setAttribute('aria-pressed', String(shuffleEnabled));
+  $('main-shuffle').disabled = !fileUrl;
   $('big-repeat').disabled = !fileUrl;
   $('big-prev').disabled = !fileUrl;
   $('big-next').disabled = !fileUrl;
@@ -3622,6 +3812,7 @@ $('big-prev').addEventListener('click', () => $('float-prev').click());
 $('big-next').addEventListener('click', () => $('float-next').click());
 $('big-repeat').addEventListener('click', () => $('repeat-btn').click());
 $('big-shuffle').addEventListener('click', () => $('shuffle-btn').click());
+$('main-shuffle').addEventListener('click', () => $('shuffle-btn').click());
 
 (() => {
  const content=$('eq-content'),button=$('eq-collapse-toggle');
@@ -3651,6 +3842,24 @@ $('big-shuffle').addEventListener('click', () => $('shuffle-btn').click());
    $('big-volume-value').textContent=v+'%';
  };
  big.addEventListener('input',sync);
+ const pill=big.closest('.volume-pill');
+ let draggingVolume=false;
+ const setFromPointer=e=>{
+   const r=pill.getBoundingClientRect();
+   if(!r.width)return;
+   big.value=String(Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*100));
+   sync();
+ };
+ pill.addEventListener('pointerdown',e=>{
+   if(e.target.closest('button'))return;
+   e.preventDefault();draggingVolume=true;
+   try{pill.setPointerCapture(e.pointerId)}catch{}
+   setFromPointer(e);
+ });
+ pill.addEventListener('pointermove',e=>{if(draggingVolume)setFromPointer(e)});
+ const stopVolumeDrag=e=>{if(!draggingVolume)return;if(e&&e.clientX!==undefined)setFromPointer(e);draggingVolume=false;};
+ pill.addEventListener('pointerup',stopVolumeDrag);
+ pill.addEventListener('pointercancel',()=>{draggingVolume=false});
  $('big-volume-down').addEventListener('click',()=>{big.value=Math.max(0,Number(big.value)-1);sync();});
  $('big-volume-up').addEventListener('click',()=>{big.value=Math.min(100,Number(big.value)+1);sync();});
  main.addEventListener('input',()=>{big.value=main.value;$('big-volume-value').textContent=main.value+'%';});
@@ -3659,11 +3868,22 @@ $('big-shuffle').addEventListener('click', () => $('shuffle-btn').click());
 
 bigPlayer.addEventListener('click', e => { if (e.target === bigPlayer) closeBigPlayer(); });
 const bigBar = $('big-bar');
+let draggingBigBar = false;
+function seekBigFromPointer(e){
+  const r = bigBar.getBoundingClientRect();
+  if (!r.width || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+  seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+}
 bigBar.addEventListener('pointerdown', e => {
   if (!fileUrl || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
-  const r = bigBar.getBoundingClientRect();
-  seekTo((e.clientX - r.left) / r.width);
+  e.preventDefault();
+  draggingBigBar = true;
+  bigBar.setPointerCapture(e.pointerId);
+  seekBigFromPointer(e);
 });
+bigBar.addEventListener('pointermove', e => { if (draggingBigBar) seekBigFromPointer(e); });
+bigBar.addEventListener('pointerup', e => { if (draggingBigBar) seekBigFromPointer(e); draggingBigBar = false; finishSeek(); });
+bigBar.addEventListener('pointercancel', () => { draggingBigBar = false; finishSeek(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bigPlayer.hidden) closeBigPlayer(); });
 [$('repeat-btn'), $('shuffle-btn')].forEach(b => b.addEventListener('click', refreshBig));
 
@@ -3733,13 +3953,6 @@ $('settings-btn').addEventListener('click', () => {
   panel.hidden = !open;
   $('settings-btn').setAttribute('aria-expanded', String(open));
 });
-document.addEventListener('pointerdown', e => {
-  if (!$('settings-panel').hidden && !e.target.closest('.head-actions')) {
-    $('settings-panel').hidden = true;
-    $('settings-btn').setAttribute('aria-expanded', 'false');
-  }
-});
-
 
 /* ---------- Large view: video mode, cover ratio, queue preview ---------- */
 let bigVideoMode = false;
@@ -3781,8 +3994,7 @@ function ensureVideoThumb(track){
     c.width = v.videoWidth || 640; c.height = v.videoHeight || 360;
     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
     c.toBlob(blob => {
-      if (blob) {
-        track.coverUrl = URL.createObjectURL(blob);
+      if (blob) {        track.coverUrl = URL.createObjectURL(blob);
         if (playlist.includes(track)) {
           renderPlaylist();
           if (playlist[currentIndex]?.id === track.id) syncTrackDetails(track);
