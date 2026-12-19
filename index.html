@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CAXPTAN PLAYER v3.1.21 | EQUALIZER SUB-BASS</title>
+<title>CAXPTAN PLAYER v4.0.0 | EQUALIZER SUB-BASS</title>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 <style>
   :root{
@@ -96,12 +96,6 @@
   .dropzone i{color:var(--accent)}
   .dropzone input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   .file-info{margin:12px 0 0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-  .yt-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-  .yt-row{display:flex;gap:8px;align-items:center;margin-top:6px}
-  .yt-row input{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px}
-  .yt-row input:focus{outline:3px solid var(--accent-line);outline-offset:1px}
-  .yt-wrap{position:relative;width:100%;max-width:300px;aspect-ratio:16/9;margin:0 auto 14px;border-radius:12px;overflow:hidden;background:#000}
-  .yt-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .playlist-panel{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
   .playlist-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
   .playlist-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -999,6 +993,7 @@
     box-shadow:0 5px 18px rgba(0,0,0,.18)!important;
   }
 
+
   /* v3.0.2 — Liquid Glass profile modal */
   .profile-modal{
     background:rgba(3,8,16,.34)!important;
@@ -1179,7 +1174,7 @@
   .music-cache-status{font-size:12px!important;line-height:1.5}
   .eq-head h2{font-size:clamp(18px,1.5vw,22px);line-height:1.35}
 
-  /* Beta 3.1.21 base: draggable expanded-player seek bar and translucent white volume fill */
+  /* Beta 3.1.20 base: draggable expanded-player seek bar and translucent white volume fill */
   .track-title-line{display:flex;align-items:center;gap:12px;min-width:0}
   .track-title-line #track-name{min-width:0;flex:1}
   .main-viz{display:flex;align-items:center;justify-content:center;gap:2px;flex:none;width:25px;height:22px;opacity:.95}
@@ -1217,6 +1212,39 @@
   .big-volume .volume-pill input[type="range"]::-moz-range-progress{background:rgba(255,255,255,.34)!important}
   .big-volume .pill-step{color:rgba(255,255,255,.94)!important}
 
+
+  /* ===== v4.0.0 ===== */
+  .playlist-tools{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}
+  .playlist-tools select{flex:1;min-width:120px;padding:8px 10px;font-size:12px}
+  .playlist-tools .shuffle-btn{font-size:11px;padding:7px 9px}
+  .playlist-item{gap:5px}
+  .playlist-like{display:grid;place-items:center;flex:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted)}
+  .playlist-like svg{width:16px;height:16px;display:block}
+  .playlist-like[aria-pressed="true"]{color:#ef6687!important}
+  .playlist-like[aria-pressed="true"] svg{fill:#ef6687;stroke:#ef6687}
+  .playlist-like{transition:color .16s ease,background .16s ease}
+  .playlist-like[aria-pressed="true"],.like-btn[aria-pressed="true"]{color:#ef6687}
+  .playlist-like[aria-pressed="true"] svg,.like-btn[aria-pressed="true"] svg{fill:currentColor}
+  .like-btn{display:grid;place-items:center;flex:none;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--muted)}
+  .like-btn svg{width:18px;height:18px}
+  .like-btn:hover,.playlist-like:hover{background:var(--accent-soft);color:#ef6687}
+  .profile-toolbar .custom-profile-select{border-color:var(--accent-line);color:var(--accent)}
+  .import-progress-actions{display:flex;align-items:center;gap:10px}
+  .import-cancel{padding:5px 10px;border:1px solid var(--error);border-radius:8px;background:transparent;color:var(--error);font-size:11px;font-weight:700}
+  .import-cancel:disabled{opacity:.45}
+  .tabs{position:relative;isolation:isolate}
+  .tabs::before{content:"";position:absolute;z-index:-1;left:5px;top:5px;bottom:5px;width:calc((100% - 10px - 12px)/4);border-radius:999px;background:var(--surface);box-shadow:0 2px 9px rgba(0,0,0,.12);transform:translateX(calc(var(--tab-index,0) * (100% + 4px)));transition:transform .42s cubic-bezier(.2,.85,.25,1.18)}
+  .tab{background:transparent!important;transition:color .28s ease,transform .32s cubic-bezier(.2,.85,.25,1.2)}
+  .tab[aria-selected="true"]{background:transparent!important;transform:scale(1.035)}
+  .tab[aria-selected="false"]{transform:scale(.985)}
+  .big-viz{display:flex!important;visibility:visible!important;opacity:1!important}
+  .big-viz .frequency-bar{display:block!important;visibility:visible!important;min-height:4px!important}
+  @media(max-width:600px){.big-meta-row{gap:8px}.big-viz{display:flex!important;min-width:38px;gap:2px;height:24px}.big-viz .frequency-bar{width:3px!important;min-height:4px!important}.big-meta{min-width:0}.like-btn{width:28px;height:28px}}
+  @media(prefers-reduced-motion:reduce){.tabs::before,.tab{transition:none!important}}
+
+
+  /* Big player: keep the volume percentage white for contrast over album-art backgrounds. */
+  .big-player .volume output{color:#fff!important;}
 </style>
 </head>
 <body>
@@ -1227,9 +1255,9 @@
       <div><h2 id="release-title">Version history</h2><p>CAXPTAN PLAYER · Release notes</p></div>
       <button id="version-history-close" class="release-close" type="button" aria-label="Close">×</button>
     </div>
-    <ol class="release-list"><li class="release-item current"><div class="release-version">Beta 3.1.21 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Added one-link import for YouTube and Spotify tracks, albums, and playlists.</li><li>Added embedded Spotify playback; external streaming playback stays outside the MP3 EQ audio engine.</li></ul></li><li class="release-item"><div class="release-version">Beta 3.1.21 <span class="release-date">19 Dec 2026</span></div><ul><li>Removed the RAM Monitor because browser JavaScript Heap does not represent total tab memory.</li><li>Added Clear Playlist and drag-to-reorder for the main playlist.</li></ul></li>
-<li class="release-item current"><div class="release-version">Beta 3.1.21 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Fixed expanded-player volume dragging across the full slider track.</li>
-<li class="release-item current"><div class="release-version">Beta 3.1.21 <span class="release-date">19 Dec 2026</span></div><ul><li>Fixed drag-to-seek in the expanded player, including touch dragging.</li>
+    <ol class="release-list"><li class="release-item current"><div class="release-version">Beta 4.0.1 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Removed unsupported YouTube and Spotify link streaming.</li><li>Added liked songs and user-created playlists.</li><li>Added AirPods-style animated equalizer tabs and improved mobile waveform visibility.</li><li>Added cancellable bulk-import processing.</li><li>Moved CUSTOM preset beside Import Profile.</li><li>Fixed playlist like buttons so the pink liked state remains visible after playlist refreshes.</li></ul></li><li class="release-item"><div class="release-version">Beta 3.1.20 <span class="release-date">19 Dec 2026</span></div><ul><li>Removed the RAM Monitor because browser JavaScript Heap does not represent total tab memory.</li><li>Added Clear Playlist and drag-to-reorder for the main playlist.</li></ul></li>
+<li class="release-item current"><div class="release-version">Beta 3.1.20 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Fixed expanded-player volume dragging across the full slider track.</li>
+<li class="release-item current"><div class="release-version">Beta 3.1.20 <span class="release-date">19 Dec 2026</span></div><ul><li>Fixed drag-to-seek in the expanded player, including touch dragging.</li>
 <li class="release-item current"><div class="release-version">Beta 3.1.15<span class="release-date">18 Dec 2026</span></div><ul><li>Fixed collapsed EQ height, normalized settings typography, and added playback resume; restored the compact shuffle icon in the expanded player; the floating player retains its shuffle control.</li>
 <li class="release-item current"><div class="release-version">Beta 3.1.15<span class="release-date">18 Dec 2026</span></div><ul><li>Added synchronized volume control to the expanded player.</li></ol>
   </section>
@@ -1240,7 +1268,7 @@
   <header class="app-head">
     <div>
       <h1>CAXPTAN PLAYER</h1>
-      <p><span class="version-line">Bass, sub-bass & soundstage tuning · </span><button id="version-history-btn" class="version-history-btn" type="button" aria-haspopup="dialog" aria-controls="version-history-dialog">Beta 3.1.21</button></p>
+      <p><span class="version-line">Bass, sub-bass & soundstage tuning · </span><button id="version-history-btn" class="version-history-btn" type="button" aria-haspopup="dialog" aria-controls="version-history-dialog">Beta 4.0.1</button></p>
     </div>
 <div class="head-actions">
       <button id="settings-btn" class="settings-btn" type="button" aria-label="การตั้งค่า" aria-expanded="false" aria-controls="settings-panel"><i data-lucide="settings"></i></button>
@@ -1313,13 +1341,10 @@
           <div class="track-text">
             <div class="track-title-line">
               <strong id="track-name">ยังไม่ได้เลือกเพลง</strong>
-              <div id="main-viz" class="main-viz" aria-hidden="true"><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span></div>
+              <div id="main-viz" class="main-viz" aria-hidden="true"><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span><span class="frequency-bar"></span></div><button id="like-current-btn" class="like-btn" type="button" aria-label="ถูกใจเพลงนี้" aria-pressed="false" title="ถูกใจเพลงนี้"><i data-lucide="heart"></i></button>
             </div>
             <small id="track-artist">ไม่ทราบศิลปิน</small>
           </div>
-        </div>
-        <div id="yt-wrap" class="yt-wrap" hidden>
-          <iframe id="yt-frame" title="External music player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
         </div>
         <div class="progress">
           <input id="seek" type="range" min="0" max="1000" value="0" aria-label="ตำแหน่งเพลง" disabled>
@@ -1368,17 +1393,9 @@
           <span>เลือกได้หลายไฟล์ หรือลากเพลงมาวางเพื่อเพิ่มเข้า Playlist</span>
           <input id="audio-file" type="file" accept=".mp3,audio/mpeg,.mp4,video/mp4" multiple>
         </label>
-        <div class="yt-box" aria-label="เพิ่มเพลงจากบริการสตรีมมิง">
-          <div class="field-head"><strong>เพิ่มจากลิงก์</strong><span class="muted small">YouTube / Spotify</span></div>
-          <div class="yt-row">
-            <input id="media-url" type="url" inputmode="url" placeholder="วางลิงก์ YouTube หรือ Spotify" aria-label="ลิงก์ YouTube หรือ Spotify">
-            <button id="media-add" class="shuffle-btn" type="button">เพิ่ม</button>
-          </div>
-          <p id="media-msg" class="hint" role="status" aria-live="polite">รองรับวิดีโอ YouTube และเพลง / อัลบั้ม / Playlist ของ Spotify</p>
-        </div>
         <p id="file-info" class="file-info" aria-live="polite">ยังไม่มีเพลงใน Playlist</p>
         <div id="import-progress" class="import-progress" role="status" aria-live="polite" aria-atomic="true">
-          <div class="import-progress-top"><strong id="import-progress-title">กำลังประมวลผลไฟล์</strong><span id="import-progress-percent">0%</span></div>
+          <div class="import-progress-top"><strong id="import-progress-title">กำลังประมวลผลไฟล์</strong><div class="import-progress-actions"><span id="import-progress-percent">0%</span><button id="cancel-import-btn" class="import-cancel" type="button">ยกเลิก</button></div></div>
           <div class="import-progress-track"><div id="import-progress-fill" class="import-progress-fill"></div></div>
           <div id="import-progress-note" class="import-progress-note">กำลังเตรียมรายการเพลง…</div>
         </div>
@@ -1390,6 +1407,11 @@
               <button id="clear-playlist-btn" class="shuffle-btn clear-playlist-btn" type="button" aria-label="ลบเพลงทั้งหมด" title="ลบเพลงทั้งหมด" disabled><i data-lucide="trash-2"></i></button>
               <button id="shuffle-btn" class="shuffle-btn" type="button" aria-pressed="false" aria-label="สุ่มลำดับเพลง" title="สุ่มลำดับเพลง"><i data-lucide="shuffle"></i></button>
             </div>
+          </div>
+          <div class="playlist-tools">
+            <select id="playlist-view" aria-label="เลือก Playlist"><option value="all">เพลงทั้งหมด</option><option value="liked">เพลงที่ถูกใจ ♥</option></select>
+            <button id="create-playlist-btn" class="shuffle-btn" type="button">＋ สร้าง Playlist</button>
+            <button id="add-to-playlist-btn" class="shuffle-btn" type="button" disabled>เพิ่มเพลงปัจจุบัน</button>
           </div>
           <input id="playlist-search" class="playlist-search" type="search" placeholder="ค้นหาเพลง" aria-label="ค้นหาเพลง">
           <ul id="playlist-list" class="playlist-list" aria-label="รายการเพลง">
@@ -1426,11 +1448,11 @@
               <button class="chip" type="button" data-preset="hiphop" aria-pressed="false">ฮิปฮอป</button>
               <button class="chip" type="button" data-preset="edm" aria-pressed="false">อีดีเอ็ม</button>
               <button class="chip" type="button" data-preset="rock" aria-pressed="false">ร็อก</button>
-              <button class="chip" type="button" data-preset="custom" aria-pressed="true">CUSTOM</button>
             </div>
             <p id="preset-status" class="hint">กำลังใช้ค่าที่กำหนดเอง</p>
             <div class="profile-toolbar">
               <button id="import-profile-open" class="profile-action" type="button"><i data-lucide="file-up"></i> Import Profile</button>
+              <button class="profile-action custom-profile-select" type="button" data-preset="custom" aria-pressed="true">CUSTOM</button>
             </div>
             <div id="custom-profile-chips" class="chips custom-profile-chips" aria-label="Saved sound profiles"></div>
 
@@ -1996,7 +2018,8 @@ function updateCoverPalette(image, url, token){
     });
     if (!colors.length) { resetCoverPalette(); return; }
 
-    // Prefer a visible, saturated cover color over a large neutral/grey area.    const chromatic = colors.filter(c => c.s > .20 && c.l > .12 && c.l < .88);
+    // Prefer a visible, saturated cover color over a large neutral/grey area.
+    const chromatic = colors.filter(c => c.s > .20 && c.l > .12 && c.l < .88);
     const pool = chromatic.length ? chromatic : colors;
     const primary = pool.sort((a,b) => (b.n * (0.35 + b.s)) - (a.n * (0.35 + a.s)))[0];
     const distance = (a,b) => Math.hypot(a.r-b.r, a.g-b.g, a.b-b.b);
@@ -2092,8 +2115,7 @@ function refresh(){
   syncFloatToggles();
   refreshBig();
   fitAllMarquees();
-  const external = ['youtube','spotify'].includes(playlist[currentIndex]?.type);
-  for (const id of ['toggle-btn','float-play','repeat-btn']) $(id).disabled = !ready || external;
+  for (const id of ['toggle-btn','float-play','repeat-btn']) $(id).disabled = !ready;
   for (const id of ['previous-btn','next-btn','float-prev','float-next']) $(id).disabled = playlist.length < 2;
   $('seek').disabled = !ready || !hasDuration;
   if (!draggingSeek) $('seek').value = hasDuration ? Math.round(ratio * 1000) : 0;
@@ -2458,6 +2480,20 @@ let trackIdCounter = 0;
 let shuffleEnabled = false;
 let shuffleQueue = [];
 let playbackHistory = [];
+const FAVORITES_KEY='caxptan-v4-favorites';
+const COLLECTIONS_KEY='caxptan-v4-playlists';
+let likedTrackKeys=new Set(JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]'));
+let userCollections=JSON.parse(localStorage.getItem(COLLECTIONS_KEY)||'[]');
+let activePlaylistView='all';
+let importCancelled=false;
+let importInProgress=false;
+function trackKey(track){const f=track?.file;return f?[f.name,f.size,f.lastModified].join('|'):[track?.title||'',track?.artist||''].join('|').toLowerCase();}
+function saveFavorites(){try{localStorage.setItem(FAVORITES_KEY,JSON.stringify([...likedTrackKeys]));}catch{}}
+function saveCollections(){try{localStorage.setItem(COLLECTIONS_KEY,JSON.stringify(userCollections));}catch{}}
+function isLiked(track){return likedTrackKeys.has(trackKey(track));}
+function toggleLike(track){if(!track)return;const key=trackKey(track);if(likedTrackKeys.has(key))likedTrackKeys.delete(key);else likedTrackKeys.add(key);saveFavorites();syncLikeButtons();renderPlaylist();}
+function syncLikeButtons(){const track=playlist[currentIndex];const b=$('like-current-btn');if(b){b.disabled=!track;b.setAttribute('aria-pressed',String(!!track&&isLiked(track)));b.title=track&&isLiked(track)?'ยกเลิกถูกใจ':'ถูกใจเพลงนี้';}}
+function refreshPlaylistViews(){const select=$('playlist-view');if(!select)return;const value=activePlaylistView;select.replaceChildren();const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o);};add('all','เพลงทั้งหมด');add('liked','เพลงที่ถูกใจ ♥');userCollections.forEach(c=>add('collection:'+c.id,c.name));select.value=value; if(![...select.options].some(o=>o.value===value)){activePlaylistView='all';select.value='all';}}
 
 function isMp3(file){
   return !!file && (/\.mp3$/i.test(file.name) || file.type === 'audio/mpeg');
@@ -2498,6 +2534,11 @@ function renderPlaylist(){
   const list = $('playlist-list');
   list.replaceChildren();
   const query = ($('playlist-search')?.value || '').trim().toLowerCase();
+  refreshPlaylistViews();
+  const selectedCollection=activePlaylistView.startsWith('collection:')?userCollections.find(c=>c.id===activePlaylistView.slice(11)):null;
+  const visibleTracks=playlist.map((track,index)=>({track,index})).filter(({track})=>activePlaylistView==='all'||(activePlaylistView==='liked'?isLiked(track):selectedCollection?.tracks?.includes(trackKey(track))));
+  $('add-to-playlist-btn').disabled=!playlist[currentIndex]||!selectedCollection;
+  syncLikeButtons();
   const knownSeconds = playlist.reduce((sum, t) => sum + (Number.isFinite(t.duration) ? t.duration : 0), 0);
   const pending = playlist.some(t => t.file && t.duration === undefined);
   const totalText = knownSeconds > 0 ? formatTotal(knownSeconds) : '';
@@ -2513,7 +2554,7 @@ function renderPlaylist(){
   }
 
   $('file-info').textContent = 'มี ' + playlist.length + ' เพลงใน Playlist';
-  playlist.forEach((track, index) => {
+  visibleTracks.forEach(({track,index}) => {
     if (query && !((track.title || '') + ' ' + (track.artist || '')).toLowerCase().includes(query)) return;
     const item = document.createElement('li');
     item.className = 'playlist-item' + (index === currentIndex ? ' active' : '');
@@ -2532,7 +2573,7 @@ function renderPlaylist(){
     const textWrap = document.createElement('span');
     textWrap.className = 'playlist-track-text';
     const title = document.createElement('strong');
-    title.textContent = track.title || (track.file ? track.file.name.replace(/\.mp3$/i, '') : 'YouTube');
+    title.textContent = track.title || (track.file ? track.file.name.replace(/\.(mp3|mp4)$/i, '') : 'เพลง');
     const artist = document.createElement('small');
     const length = formatDuration(track.duration);
     artist.textContent = (track.artist || 'ไม่ทราบศิลปิน') + (length ? ' · ' + length : '');
@@ -2556,7 +2597,8 @@ function renderPlaylist(){
     remove.title = 'นำออกจาก Playlist';
     remove.textContent = '×';
 
-    item.append(select, remove);
+    const like=document.createElement('button');like.type='button';like.className='playlist-like';like.dataset.likeTrack=track.id;like.setAttribute('aria-pressed',String(isLiked(track)));like.setAttribute('aria-label',isLiked(track)?'เลิกถูกใจ':'ถูกใจเพลง');like.innerHTML='<i data-lucide="heart"></i>';
+    item.append(select, like, remove);
     list.append(item);
   });
   if (!list.children.length) {
@@ -2565,15 +2607,19 @@ function renderPlaylist(){
     none.textContent = 'ไม่พบเพลงที่ค้นหา';
     list.append(none);
   }
+  // Playlist rows are rebuilt on every like toggle; re-render Lucide icons
+  // inside the list so each heart remains visible and reflects aria-pressed.
+  if (window.lucide) lucide.createIcons({root:list});
 }
 
 function syncTrackDetails(track){
+  syncLikeButtons();
   ['main-cover','float-cover'].forEach(id => {
     const img = $(id);
     if (img) img.classList.add('track-switching');
   });
-  setAudioQuality(track.audioQuality || {label:track.type==='youtube'?'YouTube · Streaming':track.type==='spotify'?'Spotify · Streaming':T('กำลังวิเคราะห์ไฟล์'),kind:'unknown'});
-  const fallback = track.file ? track.file.name.replace(/\.(mp3|mp4)$/i, '') : (track.type==='spotify'?'Spotify':'YouTube');
+  setAudioQuality(track.audioQuality || {label:T('กำลังวิเคราะห์ไฟล์'),kind:'unknown'});
+  const fallback = track.file ? track.file.name.replace(/\.(mp3|mp4)$/i, '') : 'เพลง';
   $('track-name').textContent = $('float-title').textContent = track.title || fallback;
   $('track-artist').textContent = $('float-artist').textContent = track.artist || 'ไม่ทราบศิลปิน';
 
@@ -2683,15 +2729,6 @@ async function loadTrack(track, autoplay = false, rememberCurrent = true){
   const token = ++loadToken;
   resetSpectrumState();
   audio.pause();
-  if (track.type === 'youtube' || track.type === 'spotify') {
-    audio.pause(); audio.removeAttribute('src'); audio.load();
-    currentFile = null; dataFallbackTried = false; fileUrl = null;
-    showExternalTrack(track, autoplay);
-    syncTrackDetails(track); renderPlaylist();
-    if (track.type === 'spotify') setStatus('เล่นผ่าน Spotify Embed · ควบคุมการเล่นจากกรอบ Spotify · EQ ใช้ไม่ได้');
-    refresh(); return;
-  }
-  hideYouTube();
   currentFile = track.file;
   dataFallbackTried = false;
   fileUrl = track.url;
@@ -2709,122 +2746,6 @@ async function loadTrack(track, autoplay = false, rememberCurrent = true){
   }
   if (token !== loadToken) return;
 }
-
-function parseSpotifyUrl(raw){
-  let u; try { u = new URL(String(raw).trim()); } catch { return null; }
-  const host = u.hostname.replace(/^www\./, '');
-  if (host !== 'open.spotify.com' && host !== 'spotify.link') return null;
-  if (host === 'spotify.link') return null;
-  const m = u.pathname.match(/^\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)\/?$/);
-  return m ? {kind:m[1], id:m[2], url:'https://open.spotify.com/'+m[1]+'/'+m[2]} : null;
-}
-function showExternalTrack(track, autoplay){
-  const frame=$('yt-frame');
-  if(track.type==='youtube'){
-    const params=new URLSearchParams({autoplay:autoplay?'1':'0',rel:'0',playsinline:'1'});
-    frame.src='https://www.youtube-nocookie.com/embed/'+track.videoId+'?'+params.toString();
-    frame.title='YouTube player';
-  }else{
-    const sp=track.spotify;
-    if(!sp){ frame.src='about:blank'; } else {
-      frame.src='https://open.spotify.com/embed/'+sp.kind+'/'+sp.id+'?utm_source=generator&theme=0';
-    }
-    frame.title='Spotify player';
-  }
-  $('yt-wrap').hidden=false;
-}
-function parseYouTubeId(raw){
-  let u;
-  try { u = new URL(String(raw).trim()); } catch { return null; }
-  const host = u.hostname.replace(/^(www|m)\./, '');
-  let id = null;
-  if (host === 'youtu.be') {
-    id = u.pathname.slice(1).split('/')[0];
-  } else if (['youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) {
-    if (u.pathname === '/watch') id = u.searchParams.get('v');
-    else {
-      const m = u.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]{11})/);
-      if (m) id = m[2];
-    }
-  }
-  return id && /^[\w-]{11}$/.test(id) ? id : null;
-}
-
-function showYouTube(videoId, autoplay){
-  const params = new URLSearchParams({ autoplay: autoplay ? '1' : '0', rel: '0', playsinline: '1' });
-  $('yt-frame').src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?' + params.toString();
-  $('yt-wrap').hidden = false;
-}
-
-function hideYouTube(){
-  const frame = $('yt-frame');
-  if (frame.getAttribute('src')) frame.src = 'about:blank';
-  $('yt-wrap').hidden = true;
-}
-
-function addYouTube(){
-  const input = $('media-url'), msg = $('media-msg');
-  const videoId = parseYouTubeId(input.value);
-  if (!videoId) {
-    msg.textContent = 'ลิงก์ YouTube ไม่ถูกต้อง';
-    msg.style.color = 'var(--error)';
-    return;
-  }
-  msg.style.color = '';
-  if (location.protocol === 'file:') {
-    msg.textContent = 'YouTube จะขึ้น Error 153 เมื่อเปิดไฟล์จากเครื่องโดยตรง ให้เปิดผ่าน http://localhost ตามคำแนะนำด้านล่าง';
-    msg.style.color = 'var(--error)';
-  }
-  const track = {
-    id: 'track-' + (++trackIdCounter), type: 'youtube', videoId,
-    file: null, url: null,
-    coverUrl: 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg',
-    title: 'YouTube · ' + videoId, artist: 'YouTube'
-  };
-  const wasEmpty = playlist.length === 0;
-  playlist.push(track);
-  if (shuffleEnabled) rebuildShuffleQueue();
-  renderPlaylist();
-  input.value = '';
-  msg.textContent = 'เพิ่มลิงก์ YouTube แล้ว';
-
-  // Best-effort title lookup through YouTube's public oEmbed endpoint.
-  const oembed = 'https://www.youtube.com/oembed?format=json&url=' +
-    encodeURIComponent('https://www.youtube.com/watch?v=' + videoId);
-  fetch(oembed).then(r => r.ok ? r.json() : null).then(data => {
-    if (!data || !playlist.includes(track)) return;
-    track.title = data.title || track.title;
-    track.artist = data.author_name || track.artist;
-    renderPlaylist();
-    if (playlist[currentIndex]?.id === track.id) syncTrackDetails(track);
-  }).catch(() => {});
-
-  if (wasEmpty) loadTrack(track, false, false);
-}
-
-function addMediaLink(){
-  const input=$('media-url'), msg=$('media-msg'), raw=input.value.trim();
-  if(!raw){msg.textContent='วางลิงก์ YouTube หรือ Spotify ก่อน';return;}
-  const yt=parseYouTubeId(raw);
-  if(yt){addYouTube();return;}
-  const spotify=parseSpotifyUrl(raw);
-  if(!spotify){msg.textContent='ลิงก์ไม่ถูกต้อง · ใช้ลิงก์ YouTube หรือ open.spotify.com';msg.style.color='var(--error)';return;}
-  msg.style.color='';
-  const wasEmpty=playlist.length===0;
-  const track={id:'track-'+(++trackIdCounter),type:'spotify',spotify,url:spotify.url,file:null,coverUrl:null,
-    title:'Spotify · '+spotify.kind,artist:'Spotify'};
-  playlist.push(track); if(shuffleEnabled) rebuildShuffleQueue(); renderPlaylist();
-  input.value=''; msg.textContent='เพิ่มลิงก์ Spotify แล้ว · กด Play ในกรอบ Spotify เพื่อเริ่มฟัง';
-  if(wasEmpty) loadTrack(track,false,false);
-  const oembed='https://open.spotify.com/oembed?url='+encodeURIComponent(spotify.url);
-  fetch(oembed).then(r=>r.ok?r.json():null).then(data=>{
-    if(!data||!playlist.includes(track))return;
-    track.title=data.title||track.title; track.coverUrl=data.thumbnail_url||null;
-    track.artist=data.provider_name||'Spotify'; renderPlaylist();
-    if(playlist[currentIndex]?.id===track.id)syncTrackDetails(track);
-  }).catch(()=>{});
-}
-
 
 function updateImportProgress(done, total, active = true){
   const panel = $('import-progress');
@@ -2993,7 +2914,8 @@ async function musicCacheClear(){
 }
 function setMusicCacheStatus(message,isError=false){
   const el=$('music-cache-status');if(!el)return;
-  el.textContent=message;el.style.color=isError?'#ef7777':'';}
+  el.textContent=message;el.style.color=isError?'#ef7777':'';
+}
 const playbackResumeKey='caxptan-playback-resume-v1';
 let resumeState=null;
 let resumeRestoreInProgress=false;
@@ -3088,61 +3010,44 @@ async function saveMusicLibrary(files){
 }
 
 async function addFiles(fileList){
-  const files = Array.from(fileList || []);
-  if (!files.length) return;
-  const accepted = files.filter(isSupported);
-  const rejected = files.length - accepted.length;
-  if (!accepted.length) {
-    setStatus('กรุณาเลือกไฟล์ MP3 หรือ MP4 ที่รองรับ', true);
-    return;
-  }
-
-  const wasEmpty = playlist.length === 0;
-  const added = accepted.map(file => ({
-    id: 'track-' + (++trackIdCounter),
-    file,
-    url: URL.createObjectURL(file),
-    isVideo: isVideoFile(file),
-    coverUrl: null,
-    title: file.name.replace(/\.(mp3|mp4)$/i, ''),
-    artist: 'ไม่ทราบศิลปิน'
-  }));
+  const files=Array.from(fileList||[]);if(!files.length||importInProgress)return;
+  const accepted=files.filter(isSupported),rejected=files.length-accepted.length;
+  if(!accepted.length){setStatus('กรุณาเลือกไฟล์ MP3 หรือ MP4 ที่รองรับ',true);return;}
+  importInProgress=true;importCancelled=false;$('cancel-import-btn').disabled=false;$('cancel-import-btn').textContent='ยกเลิก';
+  const wasEmpty=playlist.length===0;
+  const added=accepted.map(file=>({id:'track-'+(++trackIdCounter),file,url:URL.createObjectURL(file),isVideo:isVideoFile(file),coverUrl:null,title:file.name.replace(/\.(mp3|mp4)$/i,''),artist:'ไม่ทราบศิลปิน'}));
   playlist.push(...added);
-  if(!restoringMusicCache && $('music-cache-toggle')?.checked){
-    await saveMusicLibrary(playlist.map(track=>track.file));
+  if(shuffleEnabled)rebuildShuffleQueue();renderPlaylist();updateImportProgress(0,added.length,true);
+  setStatus('กำลังประมวลผล '+added.length+' ไฟล์…');if(wasEmpty&&playlist.length)loadTrack(playlist[0],false,false);
+  let done=0;
+  for(let i=0;i<added.length;i++){
+    if(importCancelled)break;
+    const track=added[i];
+    try{await processImportedTrack(track);}catch(error){console.warn('Import processing failed:',track.file?.name,error);}
+    done++;updateImportProgress(done,added.length,true);
   }
-  if (shuffleEnabled) rebuildShuffleQueue();
-  renderPlaylist();
-  updateImportProgress(0, added.length, true);
-  setStatus('กำลังประมวลผล ' + added.length + ' ไฟล์…');
-  if (wasEmpty && playlist.length) loadTrack(playlist[0], false, false);
-
-  let done = 0;
-  // Process one track at a time to reduce memory pressure on iOS Safari.
-  for (const track of added) {
-    try { await processImportedTrack(track); }
-    catch (error) { console.warn('Import processing failed:', track.file?.name, error); }
-    done++;
-    updateImportProgress(done, added.length, true);
+  const cancelled=importCancelled;
+  if(cancelled){
+    const remaining=new Set(added.slice(done).map(t=>t.id));
+    playlist=playlist.filter(t=>!remaining.has(t.id));
+    if(currentIndex>=playlist.length)currentIndex=playlist.length-1;
+    renderPlaylist();
+    $('import-progress-title').textContent='ยกเลิกการประมวลผลแล้ว';
+    $('import-progress-note').textContent='ประมวลผลแล้ว '+done+' / '+added.length+' ไฟล์ · เก็บไฟล์ที่เสร็จแล้วไว้';
+    $('import-progress-percent').textContent=Math.round(done/added.length*100)+'%';
+    $('import-progress-fill').style.width=(done/added.length*100)+'%';
+    setStatus('ยกเลิกแล้ว · ประมวลผลเสร็จ '+done+' จาก '+added.length+' ไฟล์');
+  }else{
+    setStatus(rejected?'เพิ่ม '+accepted.length+' เพลงแล้ว · ข้าม '+rejected+' ไฟล์ที่ไม่รองรับ':'เพิ่ม '+accepted.length+' เพลงเข้า Playlist แล้ว');
+    $('import-progress-title').textContent='ประมวลผลเสร็จแล้ว';$('import-progress-note').textContent='พร้อมเล่น · '+added.length+' ไฟล์';
+    $('import-progress-percent').textContent='100%';$('import-progress-fill').style.width='100%';
   }
-
-  setStatus(rejected
-    ? 'เพิ่ม ' + accepted.length + ' เพลงแล้ว · ข้าม ' + rejected + ' ไฟล์ที่ไม่รองรับ'
-    : 'เพิ่ม ' + accepted.length + ' เพลงเข้า Playlist แล้ว');
-  $('import-progress-title').textContent = 'ประมวลผลเสร็จแล้ว';
-  $('import-progress-note').textContent = 'พร้อมเล่น · ' + added.length + ' ไฟล์';
-  const completedPanel = $('import-progress');
-  const completedCount = added.length;
-  window.setTimeout(() => {
-    if (completedPanel && $('import-progress-percent').textContent === '100%' &&
-        $('import-progress-note').textContent === 'พร้อมเล่น · ' + completedCount + ' ไฟล์') {
-      completedPanel.classList.add('completed');
-      window.setTimeout(() => {
-        if (completedPanel.classList.contains('completed')) completedPanel.classList.remove('active');
-      }, 260);
-    }
-  }, 1200);
+  if(!restoringMusicCache&&$('music-cache-toggle')?.checked) saveMusicLibrary(playlist.map(track=>track.file)).catch(error=>console.warn('Library save failed',error));
+  importInProgress=false;$('cancel-import-btn').disabled=true;$('cancel-import-btn').textContent='เสร็จแล้ว';
+  const panel=$('import-progress');window.setTimeout(()=>{if(panel){panel.classList.add('completed');window.setTimeout(()=>panel.classList.remove('active','completed'),260);}},cancelled?2200:1200);
 }
+$('cancel-import-btn').addEventListener('click',()=>{if(!importInProgress)return;importCancelled=true;$('cancel-import-btn').disabled=true;$('cancel-import-btn').textContent='กำลังยกเลิก…';});
+
 function rebuildShuffleQueue(){
   const currentId = playlist[currentIndex]?.id;
   shuffleQueue = playlist.filter(track => track.id !== currentId).map(track => track.id);
@@ -3200,7 +3105,6 @@ function removeTrack(trackId){
     audio.load();
     fileUrl = null;
     currentFile = null;
-    hideYouTube();
   }
   if (removed.url) URL.revokeObjectURL(removed.url);
   if (removed.coverUrl) URL.revokeObjectURL(removed.coverUrl);
@@ -3352,7 +3256,6 @@ $('clear-playlist-btn').addEventListener('click', async () => {
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
-  hideYouTube();
   for (const track of playlist){
     if (track.url) URL.revokeObjectURL(track.url);
     if (track.coverUrl) URL.revokeObjectURL(track.coverUrl);
@@ -3499,12 +3402,15 @@ for (const type of ['dragenter', 'dragover']) drop.addEventListener(type, e => {
 for (const type of ['dragleave', 'drop']) drop.addEventListener(type, e => { e.preventDefault(); drop.classList.remove('drag'); });
 drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
 
-$('media-add').addEventListener('click', addMediaLink);
-$('media-url').addEventListener('keydown', e => { if(e.key==='Enter') addMediaLink(); });
 $('toggle-btn').addEventListener('click', togglePlayback);
 $('float-play').addEventListener('click', togglePlayback);
 $('previous-btn').addEventListener('click', previousTrack);
 $('playlist-search').addEventListener('input', renderPlaylist);
+$('like-current-btn').addEventListener('click',()=>toggleLike(playlist[currentIndex]));
+$('playlist-view').addEventListener('change',e=>{activePlaylistView=e.target.value;renderPlaylist();});
+$('create-playlist-btn').addEventListener('click',()=>{const name=prompt('ตั้งชื่อ Playlist ใหม่');if(!name||!name.trim())return;const clean=name.trim().slice(0,40);userCollections.push({id:'pl-'+Date.now(),name:clean,tracks:[]});activePlaylistView='collection:'+userCollections[userCollections.length-1].id;saveCollections();renderPlaylist();});
+$('add-to-playlist-btn').addEventListener('click',()=>{const c=userCollections.find(x=>'collection:'+x.id===activePlaylistView);const t=playlist[currentIndex];if(!c||!t)return;const key=trackKey(t);if(!c.tracks.includes(key))c.tracks.push(key);saveCollections();renderPlaylist();setStatus('เพิ่มเพลงลง '+c.name+' แล้ว');});
+$('playlist-list').addEventListener('click',e=>{const b=e.target.closest('[data-like-track]');if(!b)return;const t=playlist.find(x=>x.id===b.dataset.likeTrack);toggleLike(t);});
 $('float-repeat').addEventListener('click', () => $('repeat-btn').click());
 $('float-shuffle').addEventListener('click', () => $('shuffle-btn').click());
 $('repeat-btn').addEventListener('click', syncFloatToggles);
@@ -3586,8 +3492,12 @@ setupMediaSession();
 renderPlaylist();
 
 /* ---------- Equalizer tabs, XY pads, modes, choice chips ---------- */
+const tabNav=document.querySelector('.tabs');
+function setTabSlider(){const active=[...document.querySelectorAll('.tab')].findIndex(t=>t.getAttribute('aria-selected')==='true');if(tabNav)tabNav.style.setProperty('--tab-index',Math.max(0,active));}
+setTabSlider();
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+  setTabSlider();
   document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== tab.dataset.panel; });
 }));
 
@@ -3992,7 +3902,8 @@ let savedAccent = '';
 try { savedAccent = localStorage.getItem(ACCENT_KEY) || ''; } catch {}
 applyAccent(savedAccent);
 syncSwatches(savedAccent);
-document.querySelectorAll('.swatch').forEach(sw => sw.addEventListener('click', () => {  const c = sw.dataset.accent || '';
+document.querySelectorAll('.swatch').forEach(sw => sw.addEventListener('click', () => {
+  const c = sw.dataset.accent || '';
   applyAccent(c);
   syncSwatches(c);
   try { localStorage.setItem(ACCENT_KEY, c); } catch {}
