@@ -1245,6 +1245,26 @@
 
   /* Big player: keep the volume percentage white for contrast over album-art backgrounds. */
   .big-player .volume output{color:#fff!important;}
+
+  /* v4.0.4: keep the spectrum waveform visible in the compact mobile mini-player. */
+  @media (max-width:520px){
+    #frequency-island.float-viz{
+      display:flex !important;
+      visibility:visible !important;
+      opacity:1 !important;
+      align-items:center;
+      justify-content:flex-end;
+      min-width:30px;
+      height:24px;
+      gap:2px;
+    }
+    #frequency-island .frequency-bar{
+      display:block !important;
+      width:3px;
+      min-height:3px;
+    }
+  }
+
 </style>
 </head>
 <body>
@@ -2645,7 +2665,10 @@ function syncTrackDetails(track){
     const token = loadToken;
     const currentCoverUrl = coverUrl;
     const mainCover = $('main-cover');
-    mainCover.onload = () => updateCoverPalette(mainCover, currentCoverUrl, token);
+    mainCover.onload = () => {
+      mainCover.classList.remove('track-switching');
+      updateCoverPalette(mainCover, currentCoverUrl, token);
+    };
     mainCover.onerror = () => { if (token === loadToken) resetCoverPalette(); };
     if (mainCover.complete && mainCover.naturalWidth) updateCoverPalette(mainCover, currentCoverUrl, token);
   }
