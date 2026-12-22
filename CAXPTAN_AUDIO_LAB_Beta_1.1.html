@@ -1496,6 +1496,8 @@
             <div class="lab-export-actions">
               <button id="lab-export-selected" class="lab-export-primary" type="button" disabled>ดาวน์โหลดเพลงที่เลือก (FLAC)</button>
               <button id="lab-export-all" class="lab-export-secondary" type="button" disabled>Export ทั้งหมด</button>
+              <button id="lab-choose-folder" class="lab-export-secondary" type="button">เลือกโฟลเดอร์</button>
+              <button id="lab-cancel-export" class="lab-export-secondary" type="button" hidden>ยกเลิก Export</button>
             </div>
             <div id="lab-export-status" class="lab-export-status" role="status" aria-live="polite">เลือกเพลงเพื่อ Export เป็นไฟล์ FLAC ที่ผ่านการปรับเสียง</div>
             <div class="lab-export-track"><div id="lab-export-progress"></div></div>
@@ -3433,22 +3435,60 @@ async function labRenderTrack(track,settings){
  lim.connect(master);limiterBypass.connect(master);master.connect(ctx.destination);
  src.connect(dry);src.start(0);return await ctx.startRendering();
 }
+
+let labOutputDirectory=null,labExportCancelled=false;
+$('lab-choose-folder').addEventListener('click',async()=>{
+ if(!window.showDirectoryPicker){$('lab-export-status').textContent='Safari ไม่รองรับการเลือกโฟลเดอร์จากเว็บ · ไฟล์จะบันทึกผ่าน Downloads';return;}
+ try{labOutputDirectory=await window.showDirectoryPicker({mode:'readwrite'});$('lab-export-status').textContent='เลือกโฟลเดอร์แล้ว: '+labOutputDirectory.name;}
+ catch(e){if(e.name!=='AbortError')$('lab-export-status').textContent='เลือกโฟลเดอร์ไม่สำเร็จ: '+e.message;}
+});
+$('lab-cancel-export').addEventListener('click',()=>{labExportCancelled=true;$('lab-export-status').textContent='กำลังยกเลิกหลังจบเพลงปัจจุบัน…';});
+async function labEncodeFlac(buffer,track){
+ const mod=await import('https://esm.sh/@audio/encode-flac@1.4.4');
+ const createEncoder=mod.default||mod.flac||mod.encode;
+ if(typeof createEncoder!=='function')throw new Error('โหลด FLAC encoder ไม่สำเร็จ');
+ const encoder=await createEncoder({sampleRate:buffer.sampleRate,channels:buffer.numberOfChannels,bitDepth:24,compression:5});
+ try{
+  const channels=Array.from({length:buffer.numberOfChannels},(_,c)=>{const src=buffer.getChannelData(c),dst=new Int32Array(src.length);for(let i=0;i<src.length;i++)dst[i]=Math.max(-8388608,Math.min(8388607,Math.round(src[i]*8388607)));return dst;});
+  const frames=encoder.encode(channels),tail=encoder.flush(),head=encoder.head();
+  if(!head||!frames)throw new Error('FLAC encoder ไม่สามารถสร้างไฟล์ได้');
+  const header=new Uint8Array(head);header[4]&=0x7f;
+  const tags=[['TITLE',track.title||track.file.name.replace(/\.[^.]+$/,'')],['ARTIST',track.artist||'']].filter(x=>x[1]);
+  const enc=new TextEncoder(),vendor=enc.encode('CAXPTAN AUDIO LAB'),entries=tags.map(([k,v])=>enc.encode(k+'='+v));
+  const size=4+vendor.length+4+entries.reduce((n,x)=>n+4+x.length,0),block=new Uint8Array(4+size),view=new DataView(block.buffer);
+  block[0]=0x84;block[1]=(size>>>16)&255;block[2]=(size>>>8)&255;block[3]=size&255;
+  let p=4;view.setUint32(p,vendor.length,true);p+=4;block.set(vendor,p);p+=vendor.length;view.setUint32(p,entries.length,true);p+=4;
+  for(const e of entries){view.setUint32(p,e.length,true);p+=4;block.set(e,p);p+=e.length;}
+  return new Blob([header,block,frames,tail],{type:'audio/flac'});
+ }finally{encoder.free?.();}
+}
+function labClock(ms){const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 async function labExportTracks(tracks){
  if(!tracks.length)return;
  const settings={...labReadSettings(),volume:Number($('volume').value)};
- const btns=[$('lab-export-selected'),$('lab-export-all')];btns.forEach(b=>b.disabled=true);
- const status=$('lab-export-status'),bar=$('lab-export-progress');let done=0;
+ const btns=[$('lab-export-selected'),$('lab-export-all'),$('lab-choose-folder')];btns.forEach(b=>b.disabled=true);
+ const cancel=$('lab-cancel-export');cancel.hidden=false;labExportCancelled=false;
+ const status=$('lab-export-status'),bar=$('lab-export-progress');let done=0,started=Date.now(),speedSamples=[];
  try{
   for(const track of tracks){
-   status.textContent='กำลัง Render '+(track.title||track.file.name)+'…';
-   const rendered=await labRenderTrack(track,settings),blob=await labEncodeFlac(rendered),url=URL.createObjectURL(blob),a=document.createElement('a');
-   a.href=url;a.download=(track.title||track.file.name.replace(/\.[^.]+$/,''))+'_CAXPTAN.wav';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   if(labExportCancelled)break;
+   const oneStart=Date.now(),duration=track.duration||0;
+   status.textContent='กำลัง Render '+(track.title||track.file.name)+' · ความยาว '+(duration?labClock(duration*1000):'ไม่ทราบ')+' · ใช้เวลา 00:00';
+   const timer=setInterval(()=>{const elapsed=Date.now()-oneStart;status.textContent='กำลัง Render '+(track.title||track.file.name)+' · เพลง '+(done+1)+'/'+tracks.length+' · ใช้เวลา '+labClock(elapsed)+(speedSamples.length?' · เหลือประมาณ '+labClock(Math.max(0,(tracks.length-done-1)*duration*1000*speedSamples.reduce((a,b)=>a+b,0)/speedSamples.length)):' · กำลังประเมินเวลา');},1000);
+   let rendered,blob;try{rendered=await labRenderTrack(track,settings);blob=await labEncodeFlac(rendered,track);}finally{clearInterval(timer);}
+   speedSamples.push((Date.now()-oneStart)/Math.max(1,duration*1000));
+   if(labExportCancelled)break;
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=(track.file.name.replace(/\.[^.]+$/,'')||track.title||'audio')+'.flac';
+   if(labOutputDirectory){const handle=await labOutputDirectory.getFileHandle(a.download,{create:true});const writable=await handle.createWritable();await writable.write(blob);await writable.close();}
+   else{document.body.append(a);a.click();a.remove();}
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
    done++;bar.style.width=(done/tracks.length*100)+'%';status.textContent='Export แล้ว '+done+' / '+tracks.length+' เพลง';
    await new Promise(resolve=>setTimeout(resolve,350));
   }
-  status.textContent='เสร็จแล้ว · ดาวน์โหลด '+done+' ไฟล์ WAV';
+  status.textContent=labExportCancelled?'ยกเลิกแล้ว · ส่งออกสำเร็จ '+done+' / '+tracks.length+' เพลง':'เสร็จแล้ว · Export '+done+' ไฟล์ FLAC · ใช้เวลา '+labClock(Date.now()-started);
  }catch(e){console.error(e);status.textContent='Export ไม่สำเร็จ: '+(e.message||'เกิดข้อผิดพลาด');}
- finally{btns.forEach(b=>b.disabled=false);syncLabExportButtons();}
+ finally{cancel.hidden=true;btns.forEach(b=>b.disabled=false);syncLabExportButtons();}
 }
 function syncLabExportButtons(){
  const selected=playlist.filter(t=>labSelectedTracks.has(t.id));
