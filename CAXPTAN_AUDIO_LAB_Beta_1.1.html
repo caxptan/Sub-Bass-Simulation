@@ -3390,9 +3390,15 @@ async function labRenderTrack(track,settings){
  edl.delayTime.value=edr.delayTime.value=.012+space*.012;egl.gain.value=egr.gain.value=space*.3*Math.min(1,settings.width);epl.pan.value=.7;epr.pan.value=-.7;dpl.connect(edl);dpr.connect(edr);edl.connect(egl);edr.connect(egr);egl.connect(epl);egr.connect(epr);epl.connect(sum);epr.connect(sum);
  const comp=ctx.createDynamicsCompressor();comp.threshold.value=settings.threshold;comp.ratio.value=4;comp.attack.value=.006;comp.release.value=.16;
  const lim=ctx.createDynamicsCompressor();lim.threshold.value=settings.safe?-6:-2;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
- const direct=ctx.createGain();direct.gain.value=settings.compressor?0:1;const cm=ctx.createGain();cm.gain.value=settings.compressor?1:0;const lm=ctx.createGain();lm.gain.value=settings.limiter?0:1;
- sum.connect(direct);sum.connect(comp);comp.connect(cm);const mix=ctx.createGain();direct.connect(mix);cm.connect(mix);mix.connect(lim);mix.connect(lm);
- const master=ctx.createGain();master.gain.value=settings.volume/100*(settings.safe?.78:.9);lim.connect(master);lm.connect(master);master.connect(ctx.destination);
+ const direct=ctx.createGain();direct.gain.value=settings.compressor?0:1;
+ const cm=ctx.createGain();cm.gain.value=settings.compressor?1:0;
+ const protectedSum=ctx.createGain();
+ const limiterBypass=ctx.createGain();limiterBypass.gain.value=settings.limiter?0:1;
+ sum.connect(direct);sum.connect(comp);comp.connect(cm);
+ direct.connect(protectedSum);cm.connect(protectedSum);
+ protectedSum.connect(lim);protectedSum.connect(limiterBypass);
+ const master=ctx.createGain();master.gain.value=settings.volume/100*(settings.safe?.78:.9);
+ lim.connect(master);limiterBypass.connect(master);master.connect(ctx.destination);
  src.connect(dry);src.start(0);return await ctx.startRendering();
 }
 async function labExportTracks(tracks){
