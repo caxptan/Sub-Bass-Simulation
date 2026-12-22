@@ -2060,10 +2060,10 @@ function metadata(buffer){
         }
       }else if(type===6 && len>=32){
         let q=0;const u32=()=>{const n=new DataView(block.buffer,block.byteOffset+q,4).getUint32(0,false);q+=4;return n;};
-        const pictureType=u32(),mimeLen=u32();q+=mimeLen;
+        const pictureType=u32(),mimeLen=u32(),mime=td.decode(block.subarray(q,q+mimeLen));q+=mimeLen;
         const descLen=u32();q+=descLen;
         q+=16;const dataLen=u32();
-        if(dataLen>0&&q+dataLen<=len)out.art=new Blob([block.subarray(q,q+dataLen)],{type:'image/jpeg'});
+        if(dataLen>0&&q+dataLen<=len)out.art=new Blob([block.subarray(q,q+dataLen)],{type:mime||'image/jpeg'});
       }
     }
     return out;
