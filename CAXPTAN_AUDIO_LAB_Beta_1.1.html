@@ -2838,7 +2838,7 @@ async function readTrackMetadata(track){
     track.audioQuality = quality;
     if (!playlist.includes(track)) return;
     if (playlist[currentIndex]?.id === track.id) setAudioQuality(quality);
-    track.title = info.title || track.file.name.replace(/\.mp3$/i, '');
+    track.title = info.title || track.file.name.replace(/\.(mp3|flac|mp4)$/i, '');
     track.artist = info.artist || 'ไม่ทราบศิลปิน';
     if (info.art) track.coverUrl = URL.createObjectURL(info.art);
     renderPlaylist();
@@ -3150,7 +3150,7 @@ async function addFiles(fileList){
   if(!accepted.length){setStatus('กรุณาเลือกไฟล์ MP3, FLAC หรือ MP4 ที่รองรับ',true);return;}
   importInProgress=true;importCancelled=false;$('cancel-import-btn').disabled=false;$('cancel-import-btn').textContent='ยกเลิก';
   const wasEmpty=playlist.length===0;
-  const added=accepted.map(file=>({id:'track-'+(++trackIdCounter),file,url:URL.createObjectURL(file),isVideo:isVideoFile(file),coverUrl:null,title:file.name.replace(/\.(mp3|mp4)$/i,''),artist:'ไม่ทราบศิลปิน'}));
+  const added=accepted.map(file=>({id:'track-'+(++trackIdCounter),file,url:URL.createObjectURL(file),isVideo:isVideoFile(file),coverUrl:null,title:file.name.replace(/\.(mp3|flac|mp4)$/i,''),artist:'ไม่ทราบศิลปิน'}));
   playlist.push(...added);
   if(shuffleEnabled)rebuildShuffleQueue();renderPlaylist();updateImportProgress(0,added.length,true);
   setStatus('กำลังประมวลผล '+added.length+' ไฟล์…');if(wasEmpty&&playlist.length)loadTrack(playlist[0],false,false);
