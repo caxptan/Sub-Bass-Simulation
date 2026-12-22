@@ -1278,6 +1278,15 @@
 .lab-selection-bar {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:9px 11px;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-soft);font-size:12px;color:var(--text)}
 .lab-selection-bar button {border:0;background:transparent;color:var(--accent);font-weight:700;cursor:pointer}
 .lab-batch-note {margin:8px 0 0;color:var(--muted);font-size:12px}
+.lab-export-panel{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.lab-export-actions{display:flex;gap:8px;flex-wrap:wrap}
+.lab-export-actions button{padding:9px 12px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer}
+.lab-export-primary{border:1px solid var(--accent);background:var(--accent);color:white}
+.lab-export-secondary{border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+.lab-export-actions button:disabled{opacity:.45;cursor:not-allowed}
+.lab-export-status{margin-top:8px;color:var(--muted);font-size:12px}
+.lab-export-track{height:5px;margin-top:8px;background:var(--line);border-radius:9px;overflow:hidden}
+.lab-export-track>div{height:100%;width:0;background:var(--accent);transition:width .2s}
 #floating-player,.float,.big-player,#big-player,
 #settings-btn,.settings-btn,#settings-panel,.settings-panel,
 #version-history-btn,.version-history-btn,#version-history-dialog,.release-backdrop,
@@ -1464,6 +1473,14 @@
           <div class="lab-selection-bar"><span id="lab-selection-count">เลือกแล้ว 0 เพลง</span><button id="lab-clear-selection" type="button">ล้างการเลือก</button></div>
           <input id="playlist-search" class="playlist-search" type="search" placeholder="ค้นหาเพลง" aria-label="ค้นหาเพลง">
           <p class="lab-batch-note">เลือกรายการเพลงหลายเพลงได้ เพื่อเตรียมใช้ชุดการปรับเสียงเดียวกันกับทุกเพลง</p>
+          <div class="lab-export-panel">
+            <div class="lab-export-actions">
+              <button id="lab-export-selected" class="lab-export-primary" type="button" disabled>ดาวน์โหลดเพลงที่เลือก (WAV)</button>
+              <button id="lab-export-all" class="lab-export-secondary" type="button" disabled>Export ทั้งหมด</button>
+            </div>
+            <div id="lab-export-status" class="lab-export-status" role="status" aria-live="polite">เลือกเพลงเพื่อ Export เป็นไฟล์ WAV ที่ผ่านการปรับเสียง</div>
+            <div class="lab-export-track"><div id="lab-export-progress"></div></div>
+          </div>
           <ul id="playlist-list" class="playlist-list" aria-label="รายการเพลง">
             <li class="playlist-empty">ยังไม่มีเพลงใน Playlist</li>
           </ul>
@@ -2668,7 +2685,7 @@ function renderPlaylist(){
   // Playlist rows are rebuilt on every like toggle; re-render Lucide icons
   // inside the list so each heart remains visible and reflects aria-pressed.
   if (window.lucide) lucide.createIcons({root:list});
-  syncLabSelection();
+  syncLabSelection();syncLabExportButtons();
 }
 
 function syncTrackDetails(track){
@@ -3300,6 +3317,82 @@ $('lab-select-all').addEventListener('click',()=>{
   renderPlaylist();
 });
 $('lab-clear-selection').addEventListener('click',()=>{labSelectedTracks.clear();renderPlaylist();});
+function labReadSettings(){
+ const n=id=>Number($(id).value), safe=$('safe-bass').checked;
+ return {cutoff:n('cutoff'),decay:n('decay'),pitch:n('pitch'),subLevel:n('sub-level')/100,envelopment:n('envelopment')/100,subGainDb:safe?Math.min(6,n('sub-gain')):n('sub-gain'),lpf:n('lpf'),phase:n('phase'),bassBoost:n('bass-boost'),q:n('q-factor'),eq:[n('eq-40'),n('eq-60'),n('eq-90')],car:{small:.75,sedan:1,suv:1.2,van:1.4}[$('car-size').value],seat:$('seat-position').value,position:$('sub-position').value,dist:n('sub-distance'),spread:n('bass-spread')/100,width:n('stereo-width')/100,balance:n('front-rear')/100,resonance:n('resonance')/100,stage:n('soundstage')/100,compressor:$('compressor-enabled').checked,threshold:n('compressor-threshold'),limiter:$('limiter-enabled').checked,safe};
+}
+function labWav(buffer){
+ const channels=buffer.numberOfChannels,frames=buffer.length,bits=16,block=channels*2,bytes=frames*block;
+ const out=new ArrayBuffer(44+bytes),v=new DataView(out);
+ const str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+ str(0,'RIFF');v.setUint32(4,36+bytes,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,buffer.sampleRate,true);v.setUint32(28,buffer.sampleRate*block,true);v.setUint16(32,block,true);v.setUint16(34,bits,true);str(36,'data');v.setUint32(40,bytes,true);
+ const data=Array.from({length:channels},(_,c)=>buffer.getChannelData(c));let p=44;
+ for(let i=0;i<frames;i++)for(let c=0;c<channels;c++){const x=Math.max(-1,Math.min(1,data[c][i]));v.setInt16(p,x<0?x*32768:x*32767,true);p+=2;}
+ return new Blob([out],{type:'audio/wav'});
+}
+async function labRenderTrack(track,settings){
+ if(!track.file)throw new Error('ไม่พบไฟล์ต้นฉบับ');
+ const raw=await track.file.arrayBuffer();
+ const decoder=new (window.AudioContext||window.webkitAudioContext)();
+ let decoded;try{decoded=await decoder.decodeAudioData(raw.slice(0));}finally{await decoder.close();}
+ const rate=Math.pow(2,settings.pitch/12),sr=decoded.sampleRate;
+ const frames=Math.ceil(decoded.duration/rate*sr)+Math.ceil(sr*.35);
+ const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ if(!Offline)throw new Error('Safari นี้ไม่รองรับ OfflineAudioContext');
+ const ctx=new Offline(2,frames,sr),src=ctx.createBufferSource();src.buffer=decoded;src.playbackRate.value=rate;
+ const dry=ctx.createBiquadFilter();dry.type='highpass';dry.frequency.value=25;src.connect(dry);
+ const split=ctx.createChannelSplitter(2);dry.connect(split);
+ const dl=ctx.createGain(),dr=ctx.createGain(),dpl=ctx.createStereoPanner(),dpr=ctx.createStereoPanner();
+ split.connect(dl,0);split.connect(dr,1);dl.connect(dpl);dr.connect(dpr);
+ const mono=ctx.createGain();mono.gain.value=.5;const ms=ctx.createChannelSplitter(2);src.connect(ms);ms.connect(mono,0);ms.connect(mono,1);
+ const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(settings.cutoff,settings.lpf);lp.Q.value=.65+settings.q*.12;
+ const shelf=ctx.createBiquadFilter();shelf.type='lowshelf';shelf.frequency.value=settings.cutoff;shelf.gain.value=settings.bassBoost;
+ const res=ctx.createBiquadFilter();res.type='peaking';res.frequency.value=48/settings.car;res.Q.value=1.5;res.gain.value=settings.resonance*4;
+ mono.connect(lp);lp.connect(shelf);shelf.connect(res);let last=res;
+ [40,60,90].forEach((hz,i)=>{const eq=ctx.createBiquadFilter();eq.type='peaking';eq.frequency.value=hz;eq.Q.value=settings.q;eq.gain.value=settings.eq[i];last.connect(eq);last=eq;});
+ const dc=ctx.createDynamicsCompressor();dc.threshold.value=-30;dc.ratio.value=2.5;dc.knee.value=8;dc.attack.value=.004;dc.release.value=.04+settings.decay/100*.5;last.connect(dc);
+ const sg=ctx.createGain();sg.gain.value=settings.subLevel*Math.pow(10,settings.subGainDb/20)*settings.car/(.7+settings.dist*.22)*(1+settings.balance*.25+(settings.seat.startsWith('rear')?.2:settings.seat==='center'?.08:0))*(1+(settings.position==='front'?-1:settings.position==='rear'?1:0)*.15);dc.connect(sg);
+ const phase=ctx.createDelay(.15);phase.delayTime.value=settings.phase/360/Math.max(40,settings.cutoff);sg.connect(phase);
+ const pos=settings.position,subSide=pos==='left'?-.35:pos==='right'?.35:0,subFR=pos==='front'?-1:pos==='rear'?1:0,seatSide=settings.seat.endsWith('left')?-.22:settings.seat.endsWith('right')?.22:0,space=settings.envelopment,spread=settings.spread;
+ const ld=ctx.createDelay(.1),rd=ctx.createDelay(.1),lg=ctx.createGain(),rg=ctx.createGain(),pl=ctx.createStereoPanner(),pr=ctx.createStereoPanner();
+ const travel=settings.dist/343;ld.delayTime.value=travel+(.002+space*.003)*(1-spread)+Math.max(0,subFR)*.0015;rd.delayTime.value=travel+.002+space*.018*(1-spread*.55)+Math.max(0,subFR)*.0015;
+ lg.gain.value=.48+spread*.2-subSide*.16-seatSide*.12;rg.gain.value=.48+spread*.2+subSide*.16+seatSide*.12;
+ pl.pan.value=Math.max(-1,-.3-spread*.65+subSide);pr.pan.value=Math.min(1,.3+spread*.65+subSide);phase.connect(ld);phase.connect(rd);ld.connect(lg);rd.connect(rg);lg.connect(pl);rg.connect(pr);
+ const sum=ctx.createGain();dpl.connect(sum);dpr.connect(sum);pl.connect(sum);pr.connect(sum);
+ const edl=ctx.createDelay(.06),edr=ctx.createDelay(.06),egl=ctx.createGain(),egr=ctx.createGain(),epl=ctx.createStereoPanner(),epr=ctx.createStereoPanner();
+ edl.delayTime.value=edr.delayTime.value=.012+space*.012;egl.gain.value=egr.gain.value=space*.3*Math.min(1,settings.width);epl.pan.value=.7;epr.pan.value=-.7;dpl.connect(edl);dpr.connect(edr);edl.connect(egl);edr.connect(egr);egl.connect(epl);egr.connect(epr);epl.connect(sum);epr.connect(sum);
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=settings.threshold;comp.ratio.value=4;comp.attack.value=.006;comp.release.value=.16;
+ const lim=ctx.createDynamicsCompressor();lim.threshold.value=settings.safe?-6:-2;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
+ const direct=ctx.createGain();direct.gain.value=settings.compressor?0:1;const cm=ctx.createGain();cm.gain.value=settings.compressor?1:0;const lm=ctx.createGain();lm.gain.value=settings.limiter?0:1;
+ sum.connect(direct);sum.connect(comp);comp.connect(cm);const mix=ctx.createGain();direct.connect(mix);cm.connect(mix);mix.connect(lim);mix.connect(lm);
+ const master=ctx.createGain();master.gain.value=settings.volume/100*(settings.safe?.78:.9);lim.connect(master);lm.connect(master);master.connect(ctx.destination);
+ src.connect(dry);src.start(0);return await ctx.startRendering();
+}
+async function labExportTracks(tracks){
+ if(!tracks.length)return;
+ const settings={...labReadSettings(),volume:Number($('volume').value)};
+ const btns=[$('lab-export-selected'),$('lab-export-all')];btns.forEach(b=>b.disabled=true);
+ const status=$('lab-export-status'),bar=$('lab-export-progress');let done=0;
+ try{
+  for(const track of tracks){
+   status.textContent='กำลัง Render '+(track.title||track.file.name)+'…';
+   const rendered=await labRenderTrack(track,settings),blob=labWav(rendered),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=(track.title||track.file.name.replace(/\.[^.]+$/,''))+'_CAXPTAN.wav';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   done++;bar.style.width=(done/tracks.length*100)+'%';status.textContent='Export แล้ว '+done+' / '+tracks.length+' เพลง';
+   await new Promise(resolve=>setTimeout(resolve,350));
+  }
+  status.textContent='เสร็จแล้ว · ดาวน์โหลด '+done+' ไฟล์ WAV';
+ }catch(e){console.error(e);status.textContent='Export ไม่สำเร็จ: '+(e.message||'เกิดข้อผิดพลาด');}
+ finally{btns.forEach(b=>b.disabled=false);syncLabExportButtons();}
+}
+function syncLabExportButtons(){
+ const selected=playlist.filter(t=>labSelectedTracks.has(t.id));
+ $('lab-export-selected').disabled=!selected.length;
+ $('lab-export-all').disabled=!playlist.length;
+}
+$('lab-export-selected').addEventListener('click',()=>labExportTracks(playlist.filter(t=>labSelectedTracks.has(t.id))));
+$('lab-export-all').addEventListener('click',()=>labExportTracks([...playlist]));
+
 $('playlist-list').addEventListener('click', event => {
   const removeButton = event.target.closest('[data-remove-track]');
   if (removeButton) {
