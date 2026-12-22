@@ -1410,9 +1410,9 @@
         <div class="card-title"><h2 id="source-title">เพลง</h2></div>
         <label class="dropzone" id="drop-zone" for="audio-file">
           <i data-lucide="file-audio"></i>
-          <strong>เลือกไฟล์ MP3 หลายเพลง</strong>
-          <span>เลือกได้หลายไฟล์ หรือลากเพลงมาวางเพื่อเพิ่มเข้า Playlist</span>
-          <input id="audio-file" type="file" accept=".mp3,audio/mpeg,.mp4,video/mp4" multiple>
+          <strong>เลือกไฟล์เพลง MP3 / FLAC / MP4</strong>
+          <span>รองรับ MP3, FLAC Lossless (รวม 48 kHz / 24-bit) และ MP4 · เลือกหลายไฟล์หรือลากมาวางได้</span>
+          <input id="audio-file" type="file" accept=".mp3,audio/mpeg,.flac,audio/flac,audio/x-flac,.mp4,video/mp4" multiple>
         </label>
         <p id="file-info" class="file-info" aria-live="polite">ยังไม่มีเพลงใน Playlist</p>
         <div id="import-progress" class="import-progress" role="status" aria-live="polite" aria-atomic="true">
@@ -2519,11 +2519,14 @@ function refreshPlaylistViews(){const select=$('playlist-view');if(!select)retur
 function isMp3(file){
   return !!file && (/\.mp3$/i.test(file.name) || file.type === 'audio/mpeg');
 }
+function isFlac(file){
+  return !!file && (/\.flac$/i.test(file.name) || ['audio/flac','audio/x-flac','application/flac'].includes((file.type||'').toLowerCase()));
+}
 function isVideoFile(file){
   return !!file && (/\.mp4$/i.test(file.name) || file.type === 'video/mp4');
 }
 function isSupported(file){
-  return isMp3(file) || isVideoFile(file);
+  return isMp3(file) || isFlac(file) || isVideoFile(file);
 }
 
 function formatDuration(sec){
@@ -2727,7 +2730,7 @@ async function readTrackMetadata(track){
     track.audioQuality = quality;
     if (!playlist.includes(track)) return;
     if (playlist[currentIndex]?.id === track.id) setAudioQuality(quality);
-    track.title = info.title || track.file.name.replace(/\.mp3$/i, '');
+    track.title = info.title || track.file.name.replace(/\.(mp3|flac)$/i, '');
     track.artist = info.artist || 'ไม่ทราบศิลปิน';
     if (info.art) track.coverUrl = URL.createObjectURL(info.art);
     renderPlaylist();
@@ -3036,10 +3039,10 @@ async function saveMusicLibrary(files){
 async function addFiles(fileList){
   const files=Array.from(fileList||[]);if(!files.length||importInProgress)return;
   const accepted=files.filter(isSupported),rejected=files.length-accepted.length;
-  if(!accepted.length){setStatus('กรุณาเลือกไฟล์ MP3 หรือ MP4 ที่รองรับ',true);return;}
+  if(!accepted.length){setStatus('กรุณาเลือกไฟล์ MP3, FLAC หรือ MP4 ที่รองรับ',true);return;}
   importInProgress=true;importCancelled=false;$('cancel-import-btn').disabled=false;$('cancel-import-btn').textContent='ยกเลิก';
   const wasEmpty=playlist.length===0;
-  const added=accepted.map(file=>({id:'track-'+(++trackIdCounter),file,url:URL.createObjectURL(file),isVideo:isVideoFile(file),coverUrl:null,title:file.name.replace(/\.(mp3|mp4)$/i,''),artist:'ไม่ทราบศิลปิน'}));
+  const added=accepted.map(file=>({id:'track-'+(++trackIdCounter),file,url:URL.createObjectURL(file),isVideo:isVideoFile(file),coverUrl:null,title:file.name.replace(/\.(mp3|flac|mp4)$/i,''),artist:'ไม่ทราบศิลปิน'}));
   playlist.push(...added);
   if(shuffleEnabled)rebuildShuffleQueue();renderPlaylist();updateImportProgress(0,added.length,true);
   setStatus('กำลังประมวลผล '+added.length+' ไฟล์…');if(wasEmpty&&playlist.length)loadTrack(playlist[0],false,false);
