@@ -2623,7 +2623,7 @@ function isMp3(file){
 function isVideoFile(file){
   return !!file && (/\.mp4$/i.test(file.name) || file.type === 'video/mp4');
 }
-function isFlac(file){return !!file && (/\\.flac$/i.test(file.name)||file.type==='audio/flac'||file.type==='audio/x-flac');}
+function isFlac(file){return !!file && (/\.flac$/i.test(file.name)||file.type==='audio/flac'||file.type==='audio/x-flac');}
 function isSupported(file){
   return isMp3(file) || isFlac(file) || isVideoFile(file);
 }
