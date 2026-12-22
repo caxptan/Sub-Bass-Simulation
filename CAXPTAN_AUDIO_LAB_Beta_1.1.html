@@ -1267,8 +1267,16 @@
   }
 
 
-/* CAXPTAN AUDIO LAB: retain the original Player interface and remove playback-only extras. */
-.playlist-panel,.playlist-tools,.playlist-head,.playlist-list,
+/* CAXPTAN AUDIO LAB: keep imported-song list and multi-select controls. */
+.playlist-panel,.playlist-tools,.playlist-head,.playlist-list { display:block; }
+.playlist-tools { display:none !important; }
+.playlist-head { display:flex !important; }
+.playlist-list { display:grid !important; }
+.playlist-item { gap:10px; }
+.lab-track-check { width:17px;height:17px;accent-color:var(--accent);flex:none;cursor:pointer; }
+.lab-selection-bar {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:9px 11px;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-soft);font-size:12px;color:var(--text)}
+.lab-selection-bar button {border:0;background:transparent;color:var(--accent);font-weight:700;cursor:pointer}
+.lab-batch-note {margin:8px 0 0;color:var(--muted);font-size:12px}
 #floating-player,.float,.big-player,#big-player,
 #settings-btn,.settings-btn,#settings-panel,.settings-panel,
 #version-history-btn,.version-history-btn,#version-history-dialog,.release-backdrop,
@@ -1442,6 +1450,7 @@
             <strong style="font-size:13px">Playlist</strong>
             <div style="display:flex;align-items:center;gap:10px">
               <span id="playlist-count" class="playlist-count">0 เพลง</span>
+              <button id="lab-select-all" class="shuffle-btn" type="button">เลือกทั้งหมด</button>
               <button id="clear-playlist-btn" class="shuffle-btn clear-playlist-btn" type="button" aria-label="ลบเพลงทั้งหมด" title="ลบเพลงทั้งหมด" disabled><i data-lucide="trash-2"></i></button>
               <button id="shuffle-btn" class="shuffle-btn" type="button" aria-pressed="false" aria-label="สุ่มลำดับเพลง" title="สุ่มลำดับเพลง"><i data-lucide="shuffle"></i></button>
             </div>
@@ -1451,7 +1460,9 @@
             <button id="create-playlist-btn" class="shuffle-btn" type="button">＋ สร้าง Playlist</button>
             <button id="add-to-playlist-btn" class="shuffle-btn" type="button" disabled>เพิ่มเพลงปัจจุบัน</button>
           </div>
+          <div class="lab-selection-bar"><span id="lab-selection-count">เลือกแล้ว 0 เพลง</span><button id="lab-clear-selection" type="button">ล้างการเลือก</button></div>
           <input id="playlist-search" class="playlist-search" type="search" placeholder="ค้นหาเพลง" aria-label="ค้นหาเพลง">
+          <p class="lab-batch-note">เลือกรายการเพลงหลายเพลงได้ เพื่อเตรียมใช้ชุดการปรับเสียงเดียวกันกับทุกเพลง</p>
           <ul id="playlist-list" class="playlist-list" aria-label="รายการเพลง">
             <li class="playlist-empty">ยังไม่มีเพลงใน Playlist</li>
           </ul>
@@ -2568,6 +2579,12 @@ function probeDuration(track){
   });
 }
 
+const labSelectedTracks = new Set();
+function syncLabSelection(){
+  const count=labSelectedTracks.size;
+  const label=$('lab-selection-count'); if(label) label.textContent='เลือกแล้ว '+count+' เพลง';
+  const all=$('lab-select-all'); if(all) all.textContent=playlist.length&&count===playlist.length?'ยกเลิกเลือกทั้งหมด':'เลือกทั้งหมด';
+}
 function renderPlaylist(){
   const list = $('playlist-list');
   list.replaceChildren();
@@ -2626,7 +2643,9 @@ function renderPlaylist(){
       thumb.textContent = '♪';
     }
     select.append(number, thumb, textWrap);
-
+    const check=document.createElement('input');
+    check.type='checkbox';check.className='lab-track-check';check.checked=labSelectedTracks.has(track.id);
+    check.dataset.selectTrack=track.id;check.setAttribute('aria-label','เลือก '+(track.title||'เพลง'));
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'playlist-remove';
@@ -2636,7 +2655,7 @@ function renderPlaylist(){
     remove.textContent = '×';
 
     const like=document.createElement('button');like.type='button';like.className='playlist-like';like.dataset.likeTrack=track.id;like.setAttribute('aria-pressed',String(isLiked(track)));like.setAttribute('aria-label',isLiked(track)?'เลิกถูกใจ':'ถูกใจเพลง');like.innerHTML='<i data-lucide="heart"></i>';
-    item.append(select, like, remove);
+    item.append(check, select, like, remove);
     list.append(item);
   });
   if (!list.children.length) {
@@ -2648,6 +2667,7 @@ function renderPlaylist(){
   // Playlist rows are rebuilt on every like toggle; re-render Lucide icons
   // inside the list so each heart remains visible and reflects aria-pressed.
   if (window.lucide) lucide.createIcons({root:list});
+  syncLabSelection();
 }
 
 function syncTrackDetails(track){
@@ -3268,6 +3288,17 @@ function movePlaylistTrack(fromId, toId, after=false){
   list.addEventListener('pointercancel',finishPointer);
 })();
 
+$('playlist-list').addEventListener('change',event=>{
+  const check=event.target.closest('[data-select-track]');if(!check)return;
+  if(check.checked)labSelectedTracks.add(check.dataset.selectTrack);else labSelectedTracks.delete(check.dataset.selectTrack);
+  syncLabSelection();
+});
+$('lab-select-all').addEventListener('click',()=>{
+  if(playlist.length&&labSelectedTracks.size===playlist.length)labSelectedTracks.clear();
+  else playlist.forEach(t=>labSelectedTracks.add(t.id));
+  renderPlaylist();
+});
+$('lab-clear-selection').addEventListener('click',()=>{labSelectedTracks.clear();renderPlaylist();});
 $('playlist-list').addEventListener('click', event => {
   const removeButton = event.target.closest('[data-remove-track]');
   if (removeButton) {
@@ -3302,6 +3333,7 @@ $('clear-playlist-btn').addEventListener('click', async () => {
     if (track.coverUrl) URL.revokeObjectURL(track.coverUrl);
   }
   playlist = [];
+  labSelectedTracks.clear();
   currentIndex = -1;
   shuffleQueue = [];
   playbackHistory = [];
