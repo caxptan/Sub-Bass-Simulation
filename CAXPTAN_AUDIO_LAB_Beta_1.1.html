@@ -1301,6 +1301,27 @@
   display:none !important;
 }
 
+
+/* AUDIO LAB EXPORT — persistent visible action bar */
+#lab-export-panel{
+ display:flex!important;flex-direction:column!important;gap:8px!important;
+ position:fixed!important;left:50%!important;right:auto!important;bottom:22px!important;
+ transform:translateX(-50%)!important;width:min(720px,calc(100vw - 32px))!important;
+ z-index:2147483000!important;padding:12px 14px!important;
+ margin:0!important;border:1px solid var(--accent-line)!important;
+ border-radius:14px!important;background:var(--surface)!important;
+ box-shadow:0 8px 32px rgba(0,0,0,.35)!important;
+ visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+}
+#lab-export-panel .lab-export-actions{display:flex!important;gap:10px!important;flex-wrap:wrap!important}
+#lab-export-panel button{min-height:40px!important;padding:10px 16px!important;font-size:13px!important}
+#lab-export-panel .lab-export-status{display:block!important}
+#lab-export-panel .lab-export-track{display:block!important}
+@media(max-width:520px){
+ #lab-export-panel{bottom:10px!important;width:calc(100vw - 20px)!important}
+ #lab-export-panel .lab-export-actions button{flex:1;min-width:0}
+}
+
 </style>
 </head>
 <body>
