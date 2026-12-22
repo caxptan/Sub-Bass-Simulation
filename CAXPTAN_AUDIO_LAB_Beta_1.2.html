@@ -3447,24 +3447,53 @@ $('lab-choose-folder').addEventListener('click',async()=>{
  catch(e){if(e.name!=='AbortError')$('lab-export-status').textContent='เลือกโฟลเดอร์ไม่สำเร็จ: '+e.message;}
 });
 $('lab-cancel-export').addEventListener('click',()=>{labExportCancelled=true;$('lab-export-status').textContent='กำลังยกเลิกหลังจบเพลงปัจจุบัน…';});
+let labFlacPromise=null;
+async function labLoadFlac(){
+ if(window.Flac && typeof window.Flac.create_libflac_encoder==='function')return window.Flac;
+ if(!labFlacPromise){
+  labFlacPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.src='https://cdn.jsdelivr.net/npm/libflacjs@5.6.0/dist/libflac.js';
+   script.onload=()=>{
+    const F=window.Flac;
+    if(!F||typeof F.create_libflac_encoder!=='function'){reject(new Error('FLAC encoder library loaded but API is unavailable'));return;}
+    if(F.isReady&&F.isReady()){resolve(F);return;}
+    F.on('ready',()=>resolve(F));
+   };
+   script.onerror=()=>reject(new Error('โหลด FLAC encoder library ไม่สำเร็จ'));
+   document.head.appendChild(script);
+  });
+ }
+ return labFlacPromise;
+}
 async function labEncodeFlac(buffer,track){
- const mod=await import('https://esm.sh/@audio/encode-flac@1.4.4');
- const createEncoder=mod.default||mod.flac||mod.encode;
- if(typeof createEncoder!=='function')throw new Error('โหลด FLAC encoder ไม่สำเร็จ');
- const encoder=await createEncoder({sampleRate:buffer.sampleRate,channels:buffer.numberOfChannels,bitDepth:24,compression:5});
+ const Flac=await labLoadFlac();
+ const channels=buffer.numberOfChannels,bps=24,rate=buffer.sampleRate;
+ const enc=Flac.create_libflac_encoder(rate,channels,bps,5,buffer.length,false,0);
+ if(!enc)throw new Error('สร้าง FLAC encoder ไม่สำเร็จ');
+ const chunks=[];
+ const write=(data,bytes)=>{chunks.push(new Uint8Array(data).slice(0,bytes));};
+ const init=Flac.init_encoder_stream(enc,write);
+ if(init!==0){Flac.FLAC__stream_encoder_delete(enc);throw new Error('เริ่ม FLAC encoder ไม่สำเร็จ: '+init);}
  try{
-  const channels=Array.from({length:buffer.numberOfChannels},(_,c)=>{const src=buffer.getChannelData(c),dst=new Int32Array(src.length);for(let i=0;i<src.length;i++)dst[i]=Math.max(-8388608,Math.min(8388607,Math.round(src[i]*8388607)));return dst;});
-  const frames=encoder.encode(channels),tail=encoder.flush(),head=encoder.head();
-  if(!head||!frames)throw new Error('FLAC encoder ไม่สามารถสร้างไฟล์ได้');
-  const header=new Uint8Array(head);header[4]&=0x7f;
-  const tags=[['TITLE',track.title||track.file.name.replace(/\.[^.]+$/,'')],['ARTIST',track.artist||'']].filter(x=>x[1]);
-  const enc=new TextEncoder(),vendor=enc.encode('CAXPTAN AUDIO LAB'),entries=tags.map(([k,v])=>enc.encode(k+'='+v));
-  const size=4+vendor.length+4+entries.reduce((n,x)=>n+4+x.length,0),block=new Uint8Array(4+size),view=new DataView(block.buffer);
-  block[0]=0x84;block[1]=(size>>>16)&255;block[2]=(size>>>8)&255;block[3]=size&255;
-  let p=4;view.setUint32(p,vendor.length,true);p+=4;block.set(vendor,p);p+=vendor.length;view.setUint32(p,entries.length,true);p+=4;
-  for(const e of entries){view.setUint32(p,e.length,true);p+=4;block.set(e,p);p+=e.length;}
-  return new Blob([header,block,frames,tail],{type:'audio/flac'});
- }finally{encoder.free?.();}
+  const left=buffer.getChannelData(0),right=channels>1?buffer.getChannelData(1):null;
+  const block=16384;
+  for(let offset=0;offset<buffer.length;offset+=block){
+   const n=Math.min(block,buffer.length-offset),interleaved=new Int32Array(n*channels);
+   for(let i=0;i<n;i++){
+    const l=Math.max(-1,Math.min(1,left[offset+i]));
+    interleaved[i*channels]=Math.round(l*8388607);
+    if(channels>1){const r=Math.max(-1,Math.min(1,right[offset+i]));interleaved[i*channels+1]=Math.round(r*8388607);}
+   }
+   if(!Flac.FLAC__stream_encoder_process_interleaved(enc,interleaved,n))throw new Error('FLAC encode failed while processing PCM');
+   if(offset% (block*8)===0)await new Promise(r=>setTimeout(r,0));
+  }
+  if(!Flac.FLAC__stream_encoder_finish(enc))throw new Error('FLAC encoder finalization failed');
+  const blob=new Blob(chunks,{type:'audio/flac'});
+  const head=new Uint8Array(await blob.slice(0,4).arrayBuffer());
+  if(head[0]!==0x66||head[1]!==0x4c||head[2]!==0x61||head[3]!==0x43)throw new Error('Exported data failed FLAC signature validation');
+  return blob;
+ }finally{Flac.FLAC__stream_encoder_delete(enc);}
 }
 function labClock(ms){const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 async function labExportTracks(tracks){
