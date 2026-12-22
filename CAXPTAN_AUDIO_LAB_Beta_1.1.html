@@ -1278,7 +1278,7 @@
 .lab-selection-bar {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:9px 11px;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-soft);font-size:12px;color:var(--text)}
 .lab-selection-bar button {border:0;background:transparent;color:var(--accent);font-weight:700;cursor:pointer}
 .lab-batch-note {margin:8px 0 0;color:var(--muted);font-size:12px}
-.lab-export-panel{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#lab-export-panel{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .lab-export-actions{display:flex;gap:8px;flex-wrap:wrap}
 .lab-export-actions button{padding:9px 12px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer}
 .lab-export-primary{border:1px solid var(--accent);background:var(--accent);color:white}
@@ -1471,9 +1471,7 @@
             <button id="add-to-playlist-btn" class="shuffle-btn" type="button" disabled>เพิ่มเพลงปัจจุบัน</button>
           </div>
           <div class="lab-selection-bar"><span id="lab-selection-count">เลือกแล้ว 0 เพลง</span><button id="lab-clear-selection" type="button">ล้างการเลือก</button></div>
-          <input id="playlist-search" class="playlist-search" type="search" placeholder="ค้นหาเพลง" aria-label="ค้นหาเพลง">
-          <p class="lab-batch-note">เลือกรายการเพลงหลายเพลงได้ เพื่อเตรียมใช้ชุดการปรับเสียงเดียวกันกับทุกเพลง</p>
-          <div class="lab-export-panel">
+          <div class="lab-export-panel" id="lab-export-panel">
             <div class="lab-export-actions">
               <button id="lab-export-selected" class="lab-export-primary" type="button" disabled>ดาวน์โหลดเพลงที่เลือก (WAV)</button>
               <button id="lab-export-all" class="lab-export-secondary" type="button" disabled>Export ทั้งหมด</button>
@@ -1481,6 +1479,9 @@
             <div id="lab-export-status" class="lab-export-status" role="status" aria-live="polite">เลือกเพลงเพื่อ Export เป็นไฟล์ WAV ที่ผ่านการปรับเสียง</div>
             <div class="lab-export-track"><div id="lab-export-progress"></div></div>
           </div>
+
+          <input id="playlist-search" class="playlist-search" type="search" placeholder="ค้นหาเพลง" aria-label="ค้นหาเพลง">
+          <p class="lab-batch-note">เลือกรายการเพลงหลายเพลงได้ เพื่อเตรียมใช้ชุดการปรับเสียงเดียวกันกับทุกเพลง</p>
           <ul id="playlist-list" class="playlist-list" aria-label="รายการเพลง">
             <li class="playlist-empty">ยังไม่มีเพลงใน Playlist</li>
           </ul>
