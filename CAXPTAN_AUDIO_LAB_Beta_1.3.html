@@ -1921,7 +1921,7 @@ glassSlider.addEventListener('input', () => applyGlassTransparency(glassSlider.v
 let context, source, dryFilter, bassFilter, boostFilter, resonanceFilter, bassEq = [];
 let subGain, phaseDelay, leftDelay, rightDelay, leftGain, rightGain;
 let dryLeft, dryRight, dryLeftPan, dryRightPan, subLeftPan, subRightPan;
-let compressor, limiter, compressorMix, limiterMix, directMix, master;
+let compressor, limiter, safetyLimiter, compressorMix, limiterMix, directMix, master;
 let analyser, meterAnalyser, meterData, frequencyData, audioSum;
 let compressorConnected = false;
 let envDelayL, envDelayR, envGainL, envGainR, decayComp;
@@ -2346,13 +2346,22 @@ function buildAudio(){
   master = context.createGain();
   limiter.connect(master); limiterMix.connect(master);
 
-  // The output meter is separate from the spectrum visualiser and measures
-  // the processed signal after EQ, compression, limiter and master volume.
+  // Final peak guard after master gain: the earlier limiter can be bypassed,
+  // and a post-master guard prevents boosted mixes from reaching full scale.
+  safetyLimiter = context.createDynamicsCompressor();
+  safetyLimiter.threshold.value = -1.5;
+  safetyLimiter.knee.value = 0;
+  safetyLimiter.ratio.value = 20;
+  safetyLimiter.attack.value = .001;
+  safetyLimiter.release.value = .12;
+  master.connect(safetyLimiter);
+
+  // Measure the actual final output after the safety limiter.
   meterAnalyser = context.createAnalyser();
   meterAnalyser.fftSize = 2048;
   meterAnalyser.smoothingTimeConstant = 0;
   meterData = new Float32Array(meterAnalyser.fftSize);
-  master.connect(meterAnalyser);
+  safetyLimiter.connect(meterAnalyser);
   meterAnalyser.connect(context.destination);
   updateSound();
   updateMeter();
@@ -2523,6 +2532,8 @@ function updateSound(){
   smooth(envGainR.gain, envAmt * .3 * envWidth);
   smooth(decayComp.threshold, -30); smooth(decayComp.ratio, 2.5); smooth(decayComp.knee, 8); smooth(decayComp.attack, .004);
   smooth(decayComp.release, .04 + number('decay') / 100 * .5);
+  // Keep the original master gain behavior; the post-master safety limiter
+  // handles peaks without globally turning down every song.
   smooth(master.gain, number('volume') / 100 * (safe ? .78 : .9));
 }
 
@@ -3450,7 +3461,11 @@ async function labRenderTrack(track,settings){
  direct.connect(protectedSum);cm.connect(protectedSum);
  protectedSum.connect(lim);lim.connect(limiterGate);protectedSum.connect(limiterBypass);
  const master=ctx.createGain();master.gain.value=settings.volume/100*(settings.safe?.78:.9);
- limiterGate.connect(master);limiterBypass.connect(master);master.connect(ctx.destination);
+ limiterGate.connect(master);limiterBypass.connect(master);
+ const safetyLimiter=ctx.createDynamicsCompressor();
+ safetyLimiter.threshold.value=-1.5;safetyLimiter.knee.value=0;safetyLimiter.ratio.value=20;
+ safetyLimiter.attack.value=.001;safetyLimiter.release.value=.12;
+ master.connect(safetyLimiter);safetyLimiter.connect(ctx.destination);
  src.connect(dry);src.start(0);
  const rendered=await ctx.startRendering();
  const peak=labMeasurePeak(rendered);
