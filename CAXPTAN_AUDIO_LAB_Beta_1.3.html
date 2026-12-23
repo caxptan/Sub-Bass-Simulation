@@ -1736,6 +1736,11 @@
             <div><span class="switch-title">เบสปลอดภัย</span><p class="hint">เบสปลอดภัยจำกัดการขยายซับก่อนออกลำโพง</p></div>
             <label class="switch"><input id="safe-bass" type="checkbox" checked><span class="knob"></span></label>
           </div>
+          <div class="switch-row">
+            <div><span class="switch-title">Smart Headroom · Auto Gain</span><p class="hint">ตรวจ Peak หลัง Render แล้วลดระดับอัตโนมัติให้เหลือ Headroom 1 dBFS ก่อน Export</p></div>
+            <label class="switch"><input id="smart-headroom" type="checkbox" checked><span class="knob"></span></label>
+          </div>
+          <p class="hint" id="lab-headroom-status" aria-live="polite">Smart Headroom เปิดอยู่ · จะตรวจ Peak หลัง Render ทุกเพลง</p>
         </div>
 
         <div class="eq-footer profile-footer">
@@ -3381,8 +3386,14 @@ $('lab-select-all').addEventListener('click',()=>{
 $('lab-clear-selection').addEventListener('click',()=>{labSelectedTracks.clear();renderPlaylist();});
 function labReadSettings(){
  const n=id=>Number($(id).value), safe=$('safe-bass').checked;
- return {cutoff:n('cutoff'),decay:n('decay'),pitch:n('pitch'),subLevel:n('sub-level')/100,envelopment:n('envelopment')/100,subGainDb:safe?Math.min(6,n('sub-gain')):n('sub-gain'),lpf:n('lpf'),phase:n('phase'),bassBoost:n('bass-boost'),q:n('q-factor'),eq:[n('eq-40'),n('eq-60'),n('eq-90')],car:{small:.75,sedan:1,suv:1.2,van:1.4}[$('car-size').value],seat:$('seat-position').value,position:$('sub-position').value,dist:n('sub-distance'),spread:n('bass-spread')/100,width:n('stereo-width')/100,balance:n('front-rear')/100,resonance:n('resonance')/100,stage:n('soundstage')/100,compressor:$('compressor-enabled').checked,threshold:n('compressor-threshold'),limiter:$('limiter-enabled').checked,safe};
+ return {cutoff:n('cutoff'),decay:n('decay'),pitch:n('pitch'),subLevel:n('sub-level')/100,envelopment:n('envelopment')/100,subGainDb:safe?Math.min(6,n('sub-gain')):n('sub-gain'),lpf:n('lpf'),phase:n('phase'),bassBoost:n('bass-boost'),q:n('q-factor'),eq:[n('eq-40'),n('eq-60'),n('eq-90')],car:{small:.75,sedan:1,suv:1.2,van:1.4}[$('car-size').value],seat:$('seat-position').value,position:$('sub-position').value,dist:n('sub-distance'),spread:n('bass-spread')/100,width:n('stereo-width')/100,balance:n('front-rear')/100,resonance:n('resonance')/100,stage:n('soundstage')/100,compressor:$('compressor-enabled').checked,threshold:n('compressor-threshold'),limiter:$('limiter-enabled').checked,safe,smartHeadroom:$('smart-headroom')?.checked!==false};
 }
+function labMeasurePeak(buffer){
+ let peak=0;
+ for(let c=0;c<buffer.numberOfChannels;c++){const d=buffer.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>peak)peak=v;}}
+ return peak;
+}
+function labPeakDb(peak){return peak>0?(20*Math.log10(peak)).toFixed(2):'-∞';}
 function labWav(buffer){
  const channels=buffer.numberOfChannels,frames=buffer.length,bits=16,block=channels*2,bytes=frames*block;
  const out=new ArrayBuffer(44+bytes),v=new DataView(out);
@@ -3434,12 +3445,21 @@ async function labRenderTrack(track,settings){
  const cm=ctx.createGain();cm.gain.value=settings.compressor?1:0;
  const protectedSum=ctx.createGain();
  const limiterBypass=ctx.createGain();limiterBypass.gain.value=settings.limiter?0:1;
+ const limiterGate=ctx.createGain();limiterGate.gain.value=settings.limiter?1:0;
  sum.connect(direct);sum.connect(comp);comp.connect(cm);
  direct.connect(protectedSum);cm.connect(protectedSum);
- protectedSum.connect(lim);protectedSum.connect(limiterBypass);
+ protectedSum.connect(lim);lim.connect(limiterGate);protectedSum.connect(limiterBypass);
  const master=ctx.createGain();master.gain.value=settings.volume/100*(settings.safe?.78:.9);
- lim.connect(master);limiterBypass.connect(master);master.connect(ctx.destination);
- src.connect(dry);src.start(0);return await ctx.startRendering();
+ limiterGate.connect(master);limiterBypass.connect(master);master.connect(ctx.destination);
+ src.connect(dry);src.start(0);
+ const rendered=await ctx.startRendering();
+ const peak=labMeasurePeak(rendered);
+ if(settings.smartHeadroom&&peak>Math.pow(10,-1/20)){
+  const gain=Math.pow(10,-1/20)/peak;
+  for(let c=0;c<rendered.numberOfChannels;c++){const d=rendered.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=gain;}
+ }
+ rendered.labPeakBefore=peak;rendered.labPeakAfter=labMeasurePeak(rendered);
+ return rendered;
 }
 
 let labOutputDirectory=null,labExportCancelled=false;
@@ -3518,7 +3538,12 @@ async function labExportTracks(tracks,format="wav"){
     if(speedSamples.length){const rate=speedSamples.reduce((a,b)=>a+b,0)/speedSamples.length;const remainingAudio=tracks.slice(done+1).reduce((n,t)=>n+(Number(t.duration)||0),0);eta=labClock(remainingAudio*1000*rate);}
     timing.textContent='ความยาวเสียงรวม '+labClock(totalAudioSec*1000)+' · เวลาที่ใช้ '+labClock(elapsed)+' · เพลงปัจจุบัน '+labClock(current)+' · เวลาเหลือ '+eta;
    },500);
-   let rendered,blob;try{rendered=await labRenderTrack(track,settings);blob=format==="flac"?await labEncodeFlac(rendered,track):labWav(rendered);}finally{clearInterval(timer);}
+   let rendered,blob;try{
+    rendered=await labRenderTrack(track,settings);
+    const peakNote=$('lab-headroom-status');
+    if(peakNote)peakNote.textContent='Peak ก่อนชดเชย '+labPeakDb(rendered.labPeakBefore)+' dBFS · หลังประมวลผล '+labPeakDb(rendered.labPeakAfter)+' dBFS'+(settings.smartHeadroom?' · Smart Headroom เป้าหมาย −1 dBFS':' · Auto Gain ปิด');
+    blob=format==="flac"?await labEncodeFlac(rendered,track):labWav(rendered);
+   }finally{clearInterval(timer);}
    speedSamples.push((Date.now()-oneStart)/Math.max(1,duration*1000));
    if(labExportCancelled)break;
    const url=URL.createObjectURL(blob),a=document.createElement('a');
