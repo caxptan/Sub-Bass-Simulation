@@ -3896,7 +3896,7 @@ async function ccTranscribeCurrent(){
    const from=n*segmentSamples,to=Math.min(mono.length,from+segmentSamples),segment=mono.slice(from,to),offset=from/targetRate;
    ccStatus.textContent='กำลังถอดเสียง · ช่วง '+(n+1)+'/'+totalSegments;
    ccProgress(35+Math.round(n/totalSegments*64),'กำลังถอดเสียง');
-   const result=await model(segment,{sampling_rate:targetRate,return_timestamps:true,chunk_length_s:30,stride_length_s:5});
+   const result=await model(segment,{sampling_rate:targetRate,language:'thai',task:'transcribe',return_timestamps:true,chunk_length_s:30,stride_length_s:5});
    const part=(result.chunks||[]).map(c=>({text:c.text||'',timestamp:Array.isArray(c.timestamp)?[c.timestamp[0]==null?offset:c.timestamp[0]+offset,c.timestamp[1]==null?null:c.timestamp[1]+offset]:[offset,offset+(to-from)/targetRate]}));
    if(!part.length&&result.text)part.push({text:result.text,timestamp:[offset,offset+(to-from)/targetRate]});
    chunks.push(...part);
