@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CAXPTAN PLAYER v4.0.0 | EQUALIZER SUB-BASS</title>
+<title>CAXPTAN PLAYER Beta 5.0 | CC Speech-to-Text</title>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
 <style>
   :root{
@@ -472,6 +472,21 @@
   .big-main{display:grid;justify-items:center;gap:14px;width:100%;max-width:460px;justify-self:center}
   .big-cover,.big-cover-ph,.big-video{width:min(440px,100%);max-height:52vh}
   .big-side{display:grid;gap:12px;align-content:start;min-width:0;max-height:76vh}
+  .big-side{position:relative}
+  .cc-panel{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;min-height:0;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(10,16,25,.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}
+  .cc-panel[hidden]{display:none}
+  .cc-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+  .cc-head strong{font-size:14px;flex:1}
+  .cc-action{border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:6px 10px;background:rgba(255,255,255,.08);color:#fff;font-size:12px}
+  .cc-status{padding:9px 14px;color:rgba(255,255,255,.62);font-size:11px}
+  .cc-body{padding:4px 18px 18px;overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+  .cc-line{padding:10px 12px;border-radius:12px;color:rgba(255,255,255,.58);font-size:15px;line-height:1.65;transition:background .2s,color .2s}
+  .cc-line.active{background:rgba(120,186,255,.18);color:#fff}
+  .cc-panel.collapsed{inset:auto 0 0 0;height:auto}
+  .cc-panel.collapsed .cc-status,.cc-panel.collapsed .cc-body{display:none}
+  .cc-toggle{font-weight:800;letter-spacing:.04em}
+  @media(max-width:820px){.cc-panel{position:sticky;top:0;max-height:48vh}.cc-panel.collapsed{position:sticky}}
+
   .big-side-head strong{display:block;font-size:20px;font-weight:700}
   .big-side-head .big-next{margin:4px 0 0;font-size:13px;color:rgba(255,255,255,.7);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .big-queue{overflow:auto;max-height:64vh;padding-right:4px}
@@ -1276,7 +1291,7 @@
       <div><h2 id="release-title">Version history</h2><p>CAXPTAN PLAYER · Release notes</p></div>
       <button id="version-history-close" class="release-close" type="button" aria-label="Close">×</button>
     </div>
-    <ol class="release-list"><li class="release-item current"><div class="release-version">Beta 4.0.1 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Removed unsupported YouTube and Spotify link streaming.</li><li>Added liked songs and user-created playlists.</li><li>Added AirPods-style animated equalizer tabs and improved mobile waveform visibility.</li><li>Added cancellable bulk-import processing.</li><li>Moved CUSTOM preset beside Import Profile.</li><li>Fixed playlist like buttons so the pink liked state remains visible after playlist refreshes.</li></ul></li><li class="release-item"><div class="release-version">Beta 3.1.20 <span class="release-date">19 Dec 2026</span></div><ul><li>Removed the RAM Monitor because browser JavaScript Heap does not represent total tab memory.</li><li>Added Clear Playlist and drag-to-reorder for the main playlist.</li></ul></li>
+    <ol class="release-list"><li class="release-item current"><div class="release-version">Beta 5.0 <span class="release-tag">CURRENT</span><span class="release-date">25 Dec 2026</span></div><ul><li>Added on-device Whisper speech-to-text captions in the expanded player.</li><li>Added transcript overlay over the upcoming playlist with collapse and expand controls.</li><li>Transcription runs locally in the browser; the model is downloaded and cached on first use.</li></ul></li><li class="release-item"><div class="release-version">Beta 4.0.1 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Removed unsupported YouTube and Spotify link streaming.</li><li>Added liked songs and user-created playlists.</li><li>Added AirPods-style animated equalizer tabs and improved mobile waveform visibility.</li><li>Added cancellable bulk-import processing.</li><li>Moved CUSTOM preset beside Import Profile.</li><li>Fixed playlist like buttons so the pink liked state remains visible after playlist refreshes.</li></ul></li><li class="release-item"><div class="release-version">Beta 3.1.20 <span class="release-date">19 Dec 2026</span></div><ul><li>Removed the RAM Monitor because browser JavaScript Heap does not represent total tab memory.</li><li>Added Clear Playlist and drag-to-reorder for the main playlist.</li></ul></li>
 <li class="release-item current"><div class="release-version">Beta 3.1.20 <span class="release-tag">CURRENT</span><span class="release-date">19 Dec 2026</span></div><ul><li>Fixed expanded-player volume dragging across the full slider track.</li>
 <li class="release-item current"><div class="release-version">Beta 3.1.20 <span class="release-date">19 Dec 2026</span></div><ul><li>Fixed drag-to-seek in the expanded player, including touch dragging.</li>
 <li class="release-item current"><div class="release-version">Beta 3.1.15<span class="release-date">18 Dec 2026</span></div><ul><li>Fixed collapsed EQ height, normalized settings typography, and added playback resume; restored the compact shuffle icon in the expanded player; the floating player retains its shuffle control.</li>
@@ -1720,6 +1735,7 @@
         <button id="big-play" class="play-btn" type="button" aria-label="เล่นเพลง"><i data-lucide="play"></i></button>
         <button id="big-next" class="icon-btn" type="button" aria-label="ไปท้ายเพลง"><i data-lucide="skip-forward"></i></button>
         <button aria-pressed="false" id="big-shuffle" class="icon-btn" type="button" aria-label="สุ่มลำดับเพลง" title="สุ่มลำดับเพลง"><i data-lucide="shuffle"></i></button>
+        <button id="big-cc" class="icon-btn cc-toggle" type="button" aria-label="เปิดคำบรรยายอัตโนมัติ" aria-pressed="false" title="Speech-to-Text">CC</button>
       </div>
       <div class="volume big-volume" aria-label="ระดับเสียง">
         <i data-lucide="volume-2"></i>
@@ -1732,6 +1748,11 @@
       </div>
     </div>
     <aside class="big-side">
+      <section id="cc-panel" class="cc-panel" hidden aria-label="คำบรรยายเสียง">
+        <header class="cc-head"><strong>CC · SPEECH TO TEXT</strong><button id="cc-collapse" class="cc-action" type="button">หุบ</button><button id="cc-close" class="cc-action" type="button">ปิด CC</button></header>
+        <div id="cc-status" class="cc-status" role="status">กด CC เพื่อถอดเสียงจากไฟล์นี้</div>
+        <div id="cc-body" class="cc-body" aria-live="polite"><p class="cc-line">คำถอดเสียงจะแสดงที่นี่</p></div>
+      </section>
       <div class="big-side-head"><strong>คิวถัดไป</strong><p id="big-next-line" class="big-next">ถัดไป: —</p></div>
       <ul id="big-queue" class="big-queue"></ul>
     </aside>
@@ -3795,6 +3816,73 @@ $('main-cover').classList.add('cover-open');
 $('main-cover-placeholder').addEventListener('click', openBigPlayer);
 $('main-cover').addEventListener('click', openBigPlayer);
 $('big-close').addEventListener('click', closeBigPlayer);
+
+// ---------- Beta 5.0 · Local Whisper captions ----------
+const ccPanel=$('cc-panel'),ccBody=$('cc-body'),ccStatus=$('cc-status');
+let ccPipelinePromise=null,ccTranscriptTrackId=null,ccChunks=[],ccExpanded=true,ccBusy=false;
+const ccCache=new Map();
+async function ccGetPipeline(){
+ if(!ccPipelinePromise){
+  ccPipelinePromise=(async()=>{
+   const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+   return await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{
+    progress_callback:p=>{
+     if(p.status==='progress'&&p.total)ccStatus.textContent='กำลังดาวน์โหลดโมเดล '+Math.round(p.progress||0)+'%';
+     else if(p.status==='downloading')ccStatus.textContent='กำลังดาวน์โหลดโมเดลถอดเสียง…';
+     else if(p.status==='ready')ccStatus.textContent='โมเดลพร้อมใช้งาน';
+    }
+   });
+  })().catch(e=>{ccPipelinePromise=null;throw e;});
+ }
+ return ccPipelinePromise;
+}
+function ccRender(chunks){
+ ccBody.innerHTML='';
+ if(!chunks.length){ccBody.innerHTML='<p class="cc-line">คำถอดเสียงจะแสดงที่นี่</p>';return;}
+ chunks.forEach((chunk,i)=>{
+  const p=document.createElement('p');p.className='cc-line';p.dataset.index=String(i);
+  p.textContent=chunk.text||'';ccBody.appendChild(p);
+ });
+}
+function ccSetCollapsed(value){
+ ccExpanded=!value;ccPanel.classList.toggle('collapsed',!ccExpanded);
+ $('cc-collapse').textContent=ccExpanded?'หุบ':'ขยาย';
+}
+function ccShow(){ccPanel.hidden=false;ccSetCollapsed(false);$('big-cc').setAttribute('aria-pressed','true');}
+function ccHide(){ccPanel.hidden=true;$('big-cc').setAttribute('aria-pressed','false');}
+function ccUpdateActive(){
+ if(ccPanel.hidden||!ccChunks.length)return;
+ const t=audio.currentTime||0;let active=-1;
+ for(let i=0;i<ccChunks.length;i++){const ts=ccChunks[i].timestamp;if(ts&&t>=ts[0]&&(ts[1]==null||t<ts[1]))active=i;}
+ ccBody.querySelectorAll('.cc-line').forEach((el,i)=>{el.classList.toggle('active',i===active);if(i===active)el.scrollIntoView({block:'nearest',behavior:'smooth'});});
+}
+async function ccTranscribeCurrent(){
+ const track=playlist[currentIndex];if(!track?.file){ccStatus.textContent='กรุณาเลือกเพลงก่อน';return;}
+ if(ccBusy)return;
+ if(ccCache.has(track.id)){ccTranscriptTrackId=track.id;ccChunks=ccCache.get(track.id);ccRender(ccChunks);ccStatus.textContent='ถอดเสียงแล้ว · '+ccChunks.length+' ช่วงข้อความ';return;}
+ ccBusy=true;$('big-cc').disabled=true;ccStatus.textContent='กำลังเตรียมไฟล์เสียง…';ccBody.innerHTML='<p class="cc-line">กำลังถอดเสียง โปรดรอ…</p>';
+ try{
+  const model=await ccGetPipeline(),bytes=await track.file.arrayBuffer();
+  const decodeContext=new (window.AudioContext||window.webkitAudioContext)();
+  let decoded;try{decoded=await decodeContext.decodeAudioData(bytes.slice(0));}finally{await decodeContext.close();}
+  const source=decoded.getChannelData(0),targetRate=16000,ratio=decoded.sampleRate/targetRate;
+  const length=Math.floor(source.length/ratio),mono=new Float32Array(length);
+  for(let i=0;i<length;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx;let sample=source[idx]||0;if(idx+1<source.length)sample=sample*(1-frac)+source[idx+1]*frac;
+   if(decoded.numberOfChannels>1){let sum=sample;for(let c=1;c<decoded.numberOfChannels;c++)sum+=decoded.getChannelData(c)[idx]||0;sample=sum/decoded.numberOfChannels;}mono[i]=sample;}
+  ccStatus.textContent='กำลังถอดเสียง · '+Math.round(decoded.duration)+' วินาที';
+  const result=await model(mono,{sampling_rate:targetRate,return_timestamps:true,chunk_length_s:30,stride_length_s:5});
+  const chunks=(result.chunks||[]).map(c=>({text:c.text||'',timestamp:c.timestamp||null}));
+  if(!chunks.length&&result.text)chunks.push({text:result.text,timestamp:[0,decoded.duration]});
+  ccChunks=chunks;ccTranscriptTrackId=track.id;ccCache.set(track.id,chunks);ccRender(chunks);
+  ccStatus.textContent='ถอดเสียงเสร็จแล้ว · '+chunks.length+' ช่วงข้อความ · ประมวลผลบนอุปกรณ์นี้';ccUpdateActive();
+ }catch(e){console.error('CC transcription failed',e);ccStatus.textContent='ถอดเสียงไม่สำเร็จ: '+(e.message||'เกิดข้อผิดพลาด');ccBody.innerHTML='<p class="cc-line">ลองใหม่อีกครั้ง หรือตรวจสอบการเชื่อมต่อเพื่อดาวน์โหลดโมเดล</p>';}
+ finally{ccBusy=false;$('big-cc').disabled=false;}
+}
+$('big-cc').addEventListener('click',()=>{if(!ccPanel.hidden){ccHide();return;}ccShow();const track=playlist[currentIndex];if(track?.id!==ccTranscriptTrackId){ccChunks=[];ccRender([]);ccTranscribeCurrent();}});
+$('cc-close').addEventListener('click',ccHide);
+$('cc-collapse').addEventListener('click',()=>ccSetCollapsed(ccExpanded));
+audio.addEventListener('timeupdate',ccUpdateActive);
+
 $('big-play').addEventListener('click', () => $('float-play').click());
 $('big-prev').addEventListener('click', () => $('float-prev').click());
 $('big-next').addEventListener('click', () => $('float-next').click());
