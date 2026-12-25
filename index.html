@@ -479,6 +479,7 @@
   .cc-head strong{font-size:14px;flex:1}
   .cc-action{border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:6px 10px;background:rgba(255,255,255,.08);color:#fff;font-size:12px}
   .cc-status{padding:9px 14px;color:rgba(255,255,255,.62);font-size:11px}
+  .cc-progress{height:7px;margin:0 14px 8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}.cc-progress-fill{width:0;height:100%;border-radius:inherit;background:#8bc4ff;transition:width .2s}.cc-progress-meta{display:flex;justify-content:space-between;padding:0 14px 8px;color:rgba(255,255,255,.55);font-size:10px;font-variant-numeric:tabular-nums}
   .cc-body{padding:4px 18px 18px;overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
   .cc-line{padding:10px 12px;border-radius:12px;color:rgba(255,255,255,.58);font-size:15px;line-height:1.65;transition:background .2s,color .2s}
   .cc-line.active{background:rgba(120,186,255,.18);color:#fff}
@@ -1750,7 +1751,8 @@
     <aside class="big-side">
       <section id="cc-panel" class="cc-panel" hidden aria-label="คำบรรยายเสียง">
         <header class="cc-head"><strong>CC · SPEECH TO TEXT</strong><button id="cc-collapse" class="cc-action" type="button">หุบ</button><button id="cc-close" class="cc-action" type="button">ปิด CC</button></header>
-        <div id="cc-status" class="cc-status" role="status">กด CC เพื่อถอดเสียงจากไฟล์นี้</div>
+        <div id="cc-status" class="cc-status" role="status">กด CC เพื่อเริ่มประมวลผล</div>
+        <div class="cc-progress"><div id="cc-progress-fill" class="cc-progress-fill"></div></div><div class="cc-progress-meta"><span id="cc-progress-stage">พร้อมเริ่ม</span><span id="cc-progress-value">0%</span></div>
         <div id="cc-body" class="cc-body" aria-live="polite"><p class="cc-line">คำถอดเสียงจะแสดงที่นี่</p></div>
       </section>
       <div class="big-side-head"><strong>คิวถัดไป</strong><p id="big-next-line" class="big-next">ถัดไป: —</p></div>
@@ -3825,19 +3827,25 @@ $('main-cover-placeholder').addEventListener('click', openBigPlayer);
 $('main-cover').addEventListener('click', openBigPlayer);
 $('big-close').addEventListener('click', closeBigPlayer);
 
-// ---------- Beta 5.0 · Local Whisper captions ----------
+// ---------- Beta 5.1 · Staged Whisper captions with progress ----------
 const ccPanel=$('cc-panel'),ccBody=$('cc-body'),ccStatus=$('cc-status');
+const ccProgressFill=$('cc-progress-fill'),ccProgressValue=$('cc-progress-value'),ccProgressStage=$('cc-progress-stage');
 let ccPipelinePromise=null,ccTranscriptTrackId=null,ccChunks=[],ccExpanded=true,ccBusy=false;
 const ccCache=new Map();
+function ccProgress(value,stage){
+ const pct=Math.max(0,Math.min(100,Math.round(value)));
+ ccProgressFill.style.width=pct+'%';ccProgressValue.textContent=pct+'%';
+ if(stage)ccProgressStage.textContent=stage;
+}
 async function ccGetPipeline(){
  if(!ccPipelinePromise){
   ccPipelinePromise=(async()=>{
    const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
    return await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{
     progress_callback:p=>{
-     if(p.status==='progress'&&p.total)ccStatus.textContent='กำลังดาวน์โหลดโมเดล '+Math.round(p.progress||0)+'%';
-     else if(p.status==='downloading')ccStatus.textContent='กำลังดาวน์โหลดโมเดลถอดเสียง…';
-     else if(p.status==='ready')ccStatus.textContent='โมเดลพร้อมใช้งาน';
+     if(p.status==='progress'&&p.total)ccProgress(5+Math.round((p.progress||0)*.2),'กำลังดาวน์โหลดโมเดล');
+     else if(p.status==='downloading')ccProgressStage.textContent='กำลังดาวน์โหลดโมเดล';
+     else if(p.status==='ready')ccProgress(25,'โมเดลพร้อมใช้งาน');
     }
    });
   })().catch(e=>{ccPipelinePromise=null;throw e;});
@@ -3847,46 +3855,56 @@ async function ccGetPipeline(){
 function ccRender(chunks){
  ccBody.innerHTML='';
  if(!chunks.length){ccBody.innerHTML='<p class="cc-line">คำถอดเสียงจะแสดงที่นี่</p>';return;}
- chunks.forEach((chunk,i)=>{
-  const p=document.createElement('p');p.className='cc-line';p.dataset.index=String(i);
-  p.textContent=chunk.text||'';ccBody.appendChild(p);
- });
+ chunks.forEach((chunk,i)=>{const p=document.createElement('p');p.className='cc-line';p.dataset.index=String(i);p.textContent=chunk.text||'';ccBody.appendChild(p);});
 }
-function ccSetCollapsed(value){
- ccExpanded=!value;ccPanel.classList.toggle('collapsed',!ccExpanded);
- $('cc-collapse').textContent=ccExpanded?'หุบ':'ขยาย';
-}
+function ccSetCollapsed(value){ccExpanded=!value;ccPanel.classList.toggle('collapsed',!ccExpanded);$('cc-collapse').textContent=ccExpanded?'หุบ':'ขยาย';}
 function ccShow(){ccPanel.hidden=false;ccSetCollapsed(false);$('big-cc').setAttribute('aria-pressed','true');}
 function ccHide(){ccPanel.hidden=true;$('big-cc').setAttribute('aria-pressed','false');}
 function ccUpdateActive(){
  if(ccPanel.hidden||!ccChunks.length)return;
  const t=audio.currentTime||0;let active=-1;
  for(let i=0;i<ccChunks.length;i++){const ts=ccChunks[i].timestamp;if(ts&&t>=ts[0]&&(ts[1]==null||t<ts[1]))active=i;}
- ccBody.querySelectorAll('.cc-line').forEach((el,i)=>{el.classList.toggle('active',i===active);if(i===active)el.scrollIntoView({block:'nearest',behavior:'smooth'});});
+ ccBody.querySelectorAll('.cc-line').forEach((el,i)=>{el.classList.toggle('active',i===active);if(i===active)el.scrollIntoView({block:'nearest'});});
 }
 async function ccTranscribeCurrent(){
  const track=playlist[currentIndex];if(!track?.file){ccStatus.textContent='กรุณาเลือกเพลงก่อน';return;}
  if(ccBusy)return;
- if(ccCache.has(track.id)){ccTranscriptTrackId=track.id;ccChunks=ccCache.get(track.id);ccRender(ccChunks);ccStatus.textContent='ถอดเสียงแล้ว · '+ccChunks.length+' ช่วงข้อความ';return;}
- ccBusy=true;$('big-cc').disabled=true;ccStatus.textContent='กำลังเตรียมไฟล์เสียง…';ccBody.innerHTML='<p class="cc-line">กำลังถอดเสียง โปรดรอ…</p>';
+ if(ccCache.has(track.id)){ccTranscriptTrackId=track.id;ccChunks=ccCache.get(track.id);ccRender(ccChunks);ccStatus.textContent='ถอดเสียงแล้ว · '+ccChunks.length+' ช่วงข้อความ';ccProgress(100,'เสร็จแล้ว');return;}
+ ccBusy=true;$('big-cc').disabled=true;ccProgress(0,'เริ่มต้น');ccStatus.textContent='กำลังเตรียมระบบถอดเสียง…';ccBody.innerHTML='<p class="cc-line">กำลังประมวลผล โปรดรอ…</p>';
  try{
-  const model=await ccGetPipeline(),bytes=await track.file.arrayBuffer();
+  ccProgress(3,'กำลังโหลดโมเดล');
+  const model=await ccGetPipeline();
+  ccProgress(25,'กำลังอ่านไฟล์เสียง');
+  const bytes=await track.file.arrayBuffer();
   const decodeContext=new (window.AudioContext||window.webkitAudioContext)();
   let decoded;try{decoded=await decodeContext.decodeAudioData(bytes.slice(0));}finally{await decodeContext.close();}
-  const source=decoded.getChannelData(0),targetRate=16000,ratio=decoded.sampleRate/targetRate;
-  const length=Math.floor(source.length/ratio),mono=new Float32Array(length);
-  for(let i=0;i<length;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx;let sample=source[idx]||0;if(idx+1<source.length)sample=sample*(1-frac)+source[idx+1]*frac;
-   if(decoded.numberOfChannels>1){let sum=sample;for(let c=1;c<decoded.numberOfChannels;c++)sum+=decoded.getChannelData(c)[idx]||0;sample=sum/decoded.numberOfChannels;}mono[i]=sample;}
-  ccStatus.textContent='กำลังถอดเสียง · '+Math.round(decoded.duration)+' วินาที';
-  const result=await model(mono,{sampling_rate:targetRate,return_timestamps:true,chunk_length_s:30,stride_length_s:5});
-  const chunks=(result.chunks||[]).map(c=>({text:c.text||'',timestamp:c.timestamp||null}));
-  if(!chunks.length&&result.text)chunks.push({text:result.text,timestamp:[0,decoded.duration]});
+  ccProgress(30,'กำลังแปลงเสียงเป็น 16 kHz');
+  const channels=Array.from({length:decoded.numberOfChannels},(_,c)=>decoded.getChannelData(c));
+  const targetRate=16000,ratio=decoded.sampleRate/targetRate,length=Math.floor(channels[0].length/ratio),mono=new Float32Array(length);
+  for(let i=0;i<length;i++){
+   const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx;let sum=0;
+   for(let c=0;c<channels.length;c++){const a=channels[c][idx]||0,b=channels[c][Math.min(idx+1,channels[c].length-1)]||0;sum+=a*(1-frac)+b*frac;}
+   mono[i]=sum/channels.length;
+   if(i>0&&i%160000===0){ccProgress(30+Math.round(i/length*5),'กำลังเตรียมข้อมูลเสียง');await new Promise(resolve=>setTimeout(resolve,0));}
+  }
+  const segmentSamples=30*targetRate,totalSegments=Math.max(1,Math.ceil(mono.length/segmentSamples)),chunks=[];
+  for(let n=0;n<totalSegments;n++){
+   const from=n*segmentSamples,to=Math.min(mono.length,from+segmentSamples),segment=mono.slice(from,to),offset=from/targetRate;
+   ccStatus.textContent='กำลังถอดเสียง · ช่วง '+(n+1)+'/'+totalSegments;
+   ccProgress(35+Math.round(n/totalSegments*64),'กำลังถอดเสียง');
+   const result=await model(segment,{sampling_rate:targetRate,return_timestamps:true,chunk_length_s:30,stride_length_s:5});
+   const part=(result.chunks||[]).map(c=>({text:c.text||'',timestamp:Array.isArray(c.timestamp)?[c.timestamp[0]==null?offset:c.timestamp[0]+offset,c.timestamp[1]==null?null:c.timestamp[1]+offset]:[offset,offset+(to-from)/targetRate]}));
+   if(!part.length&&result.text)part.push({text:result.text,timestamp:[offset,offset+(to-from)/targetRate]});
+   chunks.push(...part);
+   ccProgress(35+Math.round((n+1)/totalSegments*64),'กำลังถอดเสียง');
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
   ccChunks=chunks;ccTranscriptTrackId=track.id;ccCache.set(track.id,chunks);ccRender(chunks);
-  ccStatus.textContent='ถอดเสียงเสร็จแล้ว · '+chunks.length+' ช่วงข้อความ · ประมวลผลบนอุปกรณ์นี้';ccUpdateActive();
- }catch(e){console.error('CC transcription failed',e);ccStatus.textContent='ถอดเสียงไม่สำเร็จ: '+(e.message||'เกิดข้อผิดพลาด');ccBody.innerHTML='<p class="cc-line">ลองใหม่อีกครั้ง หรือตรวจสอบการเชื่อมต่อเพื่อดาวน์โหลดโมเดล</p>';}
+  ccProgress(100,'เสร็จแล้ว');ccStatus.textContent='ถอดเสียงเสร็จแล้ว · '+chunks.length+' ช่วงข้อความ · ประมวลผลบนอุปกรณ์นี้';ccUpdateActive();
+ }catch(e){console.error('CC transcription failed',e);ccStatus.textContent='ถอดเสียงไม่สำเร็จ: '+(e.message||'เกิดข้อผิดพลาด');ccProgressStage.textContent='เกิดข้อผิดพลาด';ccBody.innerHTML='<p class="cc-line">ลองใหม่อีกครั้ง หรือตรวจสอบไฟล์เสียงและการเชื่อมต่อ</p>';}
  finally{ccBusy=false;$('big-cc').disabled=false;}
 }
-$('big-cc').addEventListener('click',()=>{if(!ccPanel.hidden){ccHide();return;}ccShow();const track=playlist[currentIndex];if(track?.id!==ccTranscriptTrackId){ccChunks=[];ccRender([]);ccTranscribeCurrent();}});
+$('big-cc').addEventListener('click',()=>{if(!ccPanel.hidden){ccHide();return;}ccShow();const track=playlist[currentIndex];if(track?.id!==ccTranscriptTrackId){ccChunks=[];ccRender([]);ccTranscribeCurrent();}else if(ccChunks.length){ccProgress(100,'เสร็จแล้ว');}});
 $('cc-close').addEventListener('click',ccHide);
 $('cc-collapse').addEventListener('click',()=>ccSetCollapsed(ccExpanded));
 audio.addEventListener('timeupdate',ccUpdateActive);
