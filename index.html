@@ -1425,9 +1425,9 @@
         <div class="card-title"><h2 id="source-title">เพลง</h2></div>
         <label class="dropzone" id="drop-zone" for="audio-file">
           <i data-lucide="file-audio"></i>
-          <strong>เลือกไฟล์เพลง MP3 / FLAC / MP4</strong>
-          <span>รองรับ MP3, FLAC Lossless (รวม 48 kHz / 24-bit) และ MP4 · เลือกหลายไฟล์หรือลากมาวางได้</span>
-          <input id="audio-file" type="file" accept=".mp3,audio/mpeg,.flac,audio/flac,audio/x-flac,.mp4,video/mp4" multiple>
+          <strong>เลือกไฟล์เพลง MP3 / M4A / FLAC / MP4</strong>
+          <span>รองรับ MP3, M4A, FLAC Lossless (รวม 48 kHz / 24-bit) และ MP4 · เลือกหลายไฟล์หรือลากมาวางได้</span>
+          <input id="audio-file" type="file" accept=".mp3,audio/mpeg,.m4a,audio/mp4,audio/x-m4a,.flac,audio/flac,audio/x-flac,.mp4,video/mp4" multiple>
         </label>
         <p id="file-info" class="file-info" aria-live="polite">ยังไม่มีเพลงใน Playlist</p>
         <div id="import-progress" class="import-progress" role="status" aria-live="polite" aria-atomic="true">
@@ -2543,11 +2543,14 @@ function isMp3(file){
 function isFlac(file){
   return !!file && (/\.flac$/i.test(file.name) || ['audio/flac','audio/x-flac','application/flac'].includes((file.type||'').toLowerCase()));
 }
+function isM4a(file){
+  return !!file && (/\.m4a$/i.test(file.name) || ['audio/mp4','audio/x-m4a','audio/m4a'].includes((file.type||'').toLowerCase()));
+}
 function isVideoFile(file){
   return !!file && (/\.mp4$/i.test(file.name) || file.type === 'video/mp4');
 }
 function isSupported(file){
-  return isMp3(file) || isFlac(file) || isVideoFile(file);
+  return isMp3(file) || isM4a(file) || isFlac(file) || isVideoFile(file);
 }
 
 function formatDuration(sec){
