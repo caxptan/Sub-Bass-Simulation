@@ -2786,6 +2786,11 @@ async function loadTrack(track, autoplay = false, rememberCurrent = true){
   renderPlaylist();
   setStatus('พร้อมเล่น · ปรับเสียงได้ขณะฟัง');
   refresh();
+  if (typeof ccPanel !== 'undefined' && !ccPanel.hidden) {
+    ccChunks=[];ccTranscriptTrackId=null;ccRender([]);
+    ccStatus.textContent='เพลงเปลี่ยนแล้ว · กำลังเริ่มถอดเสียงเพลงใหม่…';
+    ccTranscribeCurrent();
+  }
 
   // Metadata may still be loading; keep the selected track UI in sync when it arrives.
   if (autoplay) {
